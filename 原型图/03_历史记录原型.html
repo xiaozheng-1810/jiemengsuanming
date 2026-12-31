@@ -1,0 +1,800 @@
+<!-- 文件名: 原型图/03_历史记录原型.html -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>星梦智能助手 - 历史记录</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* ====== 全局重置 ====== */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      font-family: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', sans-serif;
+      overflow: hidden;
+      background: #050816;
+    }
+
+    /* ====== 星空背景 ====== */
+    .starfield-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background: url('../背景图片/背景图片.png') center center / cover no-repeat;
+    }
+
+    /* ====== 星光粒子 ====== */
+    #starCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* ====== 流星 ====== */
+    .shooting-star {
+      position: fixed;
+      width: 80px;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.8), transparent);
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0;
+      animation: shoot 1.5s ease-out forwards;
+    }
+    @keyframes shoot {
+      0%   { opacity: 0; transform: translateX(0) translateY(0); }
+      10%  { opacity: 1; }
+      100% { opacity: 0; transform: translateX(300px) translateY(200px); }
+    }
+
+    /* ====== 页面容器 ====== */
+    .page-wrapper {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 20px;
+    }
+
+    /* ====== 顶部导航 ====== */
+    .top-nav {
+      width: 880px;
+      max-width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 26px;
+      padding: 0 4px;
+    }
+
+    .back-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      color: rgba(200, 200, 220, 0.55);
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: color 0.3s;
+      background: none;
+      border: none;
+      outline: none;
+    }
+
+    .back-btn:hover { color: rgba(230, 220, 245, 0.95); }
+
+    .nav-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-logo {
+      width: 34px;
+      height: 34px;
+      filter: drop-shadow(0 0 6px rgba(200, 200, 255, 0.4));
+    }
+
+    .nav-title-text {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 4px;
+      background: linear-gradient(135deg, #ffffff 0%, #e0d8f0 40%, #d4c5a9 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* 右侧占位，保持标题居中 */
+    .nav-placeholder { width: 92px; }
+
+    /* ====== 主卡片 ====== */
+    .main-card {
+      position: relative;
+      width: 880px;
+      max-width: 100%;
+      min-height: 560px;
+      border-radius: 22px;
+      background: rgba(12, 16, 42, 0.25);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(200, 195, 170, 0.15);
+      box-shadow:
+        0 0 40px rgba(100, 90, 180, 0.04),
+        inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .main-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 5%;
+      right: 5%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(212, 197, 169, 0.25), transparent);
+      z-index: 1;
+    }
+
+    /* ====== 选项卡 ====== */
+    .tabs-wrapper {
+      display: flex;
+      position: relative;
+      border-bottom: 1px solid rgba(180, 180, 220, 0.06);
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 22px 0;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      color: rgba(200, 200, 220, 0.4);
+      cursor: pointer;
+      transition: color 0.35s;
+      user-select: none;
+      background: transparent;
+      border: none;
+      outline: none;
+    }
+
+    .tab-btn:hover { color: rgba(220, 220, 240, 0.65); }
+    .tab-btn.active { color: #e8e0f0; }
+
+    .tab-indicator {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 2px;
+      width: 50%;
+      background: linear-gradient(90deg, #7b6fd4, #a78bfa);
+      box-shadow: 0 0 10px rgba(120, 110, 220, 0.4);
+      transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    }
+    .tab-indicator.right { transform: translateX(100%); }
+
+    /* ====== 列表区 ====== */
+    .list-panel {
+      flex: 1;
+      padding: 22px 30px 12px;
+      overflow-y: auto;
+      max-height: 400px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(140, 130, 220, 0.25) transparent;
+    }
+
+    .list-panel::-webkit-scrollbar { width: 4px; }
+    .list-panel::-webkit-scrollbar-thumb {
+      background: rgba(140, 130, 220, 0.25);
+      border-radius: 4px;
+    }
+    .list-panel::-webkit-scrollbar-track { background: transparent; }
+
+    /* ====== 记录条目 ====== */
+    .record-item {
+      margin-bottom: 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(180, 170, 220, 0.1);
+      transition: all 0.3s;
+      overflow: hidden;
+    }
+
+    .record-item:hover {
+      border-color: rgba(180, 170, 240, 0.22);
+      background: rgba(255, 255, 255, 0.035);
+    }
+
+    .record-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 18px 20px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .record-tag {
+      flex-shrink: 0;
+      padding: 3px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      letter-spacing: 1px;
+      color: rgba(190, 180, 240, 0.9);
+      background: rgba(130, 110, 220, 0.12);
+      border: 1px solid rgba(180, 170, 220, 0.14);
+    }
+    .record-tag.tag-dream {
+      color: rgba(212, 197, 169, 0.9);
+      background: rgba(180, 150, 90, 0.1);
+      border-color: rgba(212, 197, 169, 0.18);
+    }
+
+    .record-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .record-time {
+      font-size: 13px;
+      color: rgba(200, 200, 220, 0.4);
+      letter-spacing: 1px;
+      margin-bottom: 5px;
+    }
+
+    .record-summary {
+      font-size: 15px;
+      color: rgba(230, 225, 240, 0.85);
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .record-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .record-view-btn, .record-del-btn {
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      letter-spacing: 1px;
+      cursor: pointer;
+      border: 1px solid rgba(180, 170, 220, 0.14);
+      background: rgba(255, 255, 255, 0.02);
+      color: rgba(200, 200, 220, 0.7);
+      transition: all 0.3s;
+      outline: none;
+    }
+    .record-view-btn:hover { color: #fff; border-color: rgba(180, 170, 240, 0.3); }
+    .record-del-btn:hover { color: rgba(230, 120, 120, 0.95); border-color: rgba(220, 100, 100, 0.3); }
+
+    /* ====== 空记录提示 ====== */
+    .empty-state {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 70px 20px;
+      text-align: center;
+    }
+
+    .empty-state.show { display: flex; }
+
+    .empty-icon {
+      font-size: 56px;
+      margin-bottom: 20px;
+      opacity: 0.6;
+    }
+
+    .empty-title {
+      font-size: 18px;
+      color: rgba(220, 220, 240, 0.6);
+      letter-spacing: 2px;
+      margin-bottom: 10px;
+    }
+
+    .empty-desc {
+      font-size: 14px;
+      color: rgba(200, 200, 220, 0.35);
+      letter-spacing: 1px;
+    }
+
+    .empty-actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .empty-btn {
+      padding: 9px 22px;
+      border-radius: 10px;
+      font-size: 14px;
+      letter-spacing: 1px;
+      cursor: pointer;
+      color: rgba(220, 215, 240, 0.9);
+      background: rgba(130, 110, 220, 0.14);
+      border: 1px solid rgba(180, 170, 220, 0.2);
+      transition: all 0.3s;
+    }
+    .empty-btn:hover { background: rgba(140, 120, 230, 0.24); }
+
+    /* ====== 列表区动画 ====== */
+    .list-fade-in {
+      animation: listFadeIn 0.35s ease-out;
+    }
+
+    @keyframes listFadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ====== 分页 ====== */
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      padding: 16px 0 22px;
+      border-top: 1px solid rgba(180, 180, 220, 0.04);
+      flex-shrink: 0;
+    }
+
+    .page-btn {
+      padding: 10px 28px;
+      border-radius: 10px;
+      font-size: 14px;
+      letter-spacing: 1px;
+      cursor: pointer;
+      color: rgba(200, 200, 220, 0.6);
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(180, 170, 220, 0.12);
+      transition: all 0.3s;
+      outline: none;
+    }
+
+    .page-btn:hover:not(:disabled) {
+      color: rgba(230, 225, 245, 0.95);
+      border-color: rgba(180, 170, 240, 0.25);
+      background: rgba(255, 255, 255, 0.05);
+      box-shadow: 0 0 12px rgba(130, 110, 220, 0.06);
+    }
+
+    .page-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    .page-info {
+      font-size: 14px;
+      color: rgba(200, 200, 220, 0.45);
+      letter-spacing: 2px;
+    }
+
+    .page-info .current {
+      color: rgba(180, 170, 240, 0.9);
+      font-weight: 600;
+    }
+
+    /* ====== 轻提示 ====== */
+    .mini-toast {
+      position: fixed;
+      top: 40px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      z-index: 200;
+      padding: 10px 24px;
+      border-radius: 12px;
+      font-size: 14px;
+      letter-spacing: 1px;
+      color: rgba(230, 225, 245, 0.95);
+      background: rgba(30, 35, 80, 0.9);
+      border: 1px solid rgba(180, 170, 220, 0.2);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 0 30px rgba(100, 90, 180, 0.15);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.35s ease;
+    }
+    .mini-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ====== 入场动画 ====== */
+    .fade-in-up {
+      opacity: 0;
+      transform: translateY(24px);
+      animation: fadeInUp 0.7s ease-out forwards;
+    }
+    .fade-in-up.d1 { animation-delay: 0.15s; }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ====== 响应式 ====== */
+    @media (max-width: 900px) {
+      .page-wrapper { justify-content: flex-start; padding-top: 40px; }
+      .main-card { min-height: 72vh; }
+      .nav-placeholder { width: 70px; }
+      .list-panel { max-height: 55vh; }
+      .record-header { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 星空背景 -->
+  <div class="starfield-bg"></div>
+  <canvas id="starCanvas"></canvas>
+  <div id="shootingStars"></div>
+
+  <!-- 页面容器 -->
+  <div class="page-wrapper">
+
+    <!-- 顶部导航 -->
+    <div class="top-nav fade-in-up">
+      <button class="back-btn" id="btnBack">
+        <span>←</span>
+        <span>返回主页</span>
+      </button>
+
+      <div class="nav-title">
+        <div class="nav-logo">
+          <svg viewBox="0 0 42 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M26 4C20 4 16 9 16 16C16 23 20 28 26 28C21 26 18 21 18 16C18 11 21 6 26 4Z"
+                  fill="rgba(220,220,240,0.85)" filter="url(#mgl)"/>
+            <path d="M8 14L9.5 19.5L14 21L9.5 22.5L8 28L6.5 22.5L2 21L6.5 19.5L8 14Z"
+                  fill="rgba(230,220,200,0.9)" filter="url(#sgl)"/>
+            <defs>
+              <filter id="mgl" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="1.5" result="b"/>
+                <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+              <filter id="sgl" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="1.2" result="b"/>
+                <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+          </svg>
+        </div>
+        <span class="nav-title-text">历史记录</span>
+      </div>
+
+      <div class="nav-placeholder"></div>
+    </div>
+
+    <!-- 主卡片 -->
+    <div class="main-card fade-in-up d1">
+
+      <!-- 选项卡 -->
+      <div class="tabs-wrapper">
+        <button class="tab-btn active" data-tab="constellation">星座分析记录</button>
+        <button class="tab-btn" data-tab="dream">周公解梦记录</button>
+        <div class="tab-indicator" id="tabIndicator"></div>
+      </div>
+
+      <!-- 记录列表 -->
+      <div class="list-panel" id="listPanel">
+        <div id="recordList"></div>
+        <!-- 空记录提示 -->
+        <div class="empty-state" id="emptyState">
+          <div class="empty-icon">🌙</div>
+          <div class="empty-title">暂无历史记录</div>
+          <div class="empty-desc">还没有相关的分析记录，去开启你的首次探索吧</div>
+          <div class="empty-actions">
+            <button type="button" class="empty-btn" id="btnEmptyAnalyze">去分析</button>
+            <button type="button" class="empty-btn" id="btnEmptyDream">去解梦</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 分页 -->
+      <div class="pagination">
+        <button class="page-btn" id="btnPrev">上一页</button>
+        <span class="page-info" id="pageInfo">第 <span class="current" id="pageCurrent">1</span> / <span id="pageTotal">1</span> 页</span>
+        <button class="page-btn" id="btnNext">下一页</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 轻提示 -->
+  <div class="mini-toast" id="miniToast"></div>
+
+  <script>
+    // ====== 登录守卫：无有效 token 时跳转登录页 ======
+    (function () {
+      var token = localStorage.getItem('starDreamToken');
+      var exp = localStorage.getItem('starDreamExpires');
+      if (!token || !exp || Date.now() >= Number(exp)) {
+        window.location.href = '02_登录注册原型.html';
+      }
+    })();
+
+    // ====== 星空粒子 ======
+    (function () {
+      var canvas = document.getElementById('starCanvas');
+      var ctx = canvas.getContext('2d');
+      var stars = [];
+      var N = 120;
+      function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+      function mk() {
+        return {
+          x: Math.random() * canvas.width, y: Math.random() * canvas.height,
+          r: Math.random() * 1.5 + 0.3, a: Math.random() * 0.8 + 0.2,
+          ds: (Math.random() - 0.5) * 0.008, mn: 0.1, mx: 1, ph: Math.random() * Math.PI * 2
+        };
+      }
+      function init() { resize(); stars = []; for (var i = 0; i < N; i++) stars.push(mk()); }
+      function draw(t) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (var i = 0; i < stars.length; i++) {
+          var s = stars[i];
+          s.a += s.ds;
+          if (s.a <= s.mn || s.a >= s.mx) s.ds *= -1;
+          var tw = 0.5 + 0.5 * Math.sin(t * 0.001 + s.ph);
+          var ca = s.a * (0.6 + 0.4 * tw);
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(220,220,255,' + ca + ')';
+          ctx.fill();
+          if (s.r > 1.2) {
+            ctx.save(); ctx.globalAlpha = ca * 0.3;
+            ctx.strokeStyle = 'rgba(200,200,255,0.5)'; ctx.lineWidth = 0.5;
+            ctx.beginPath();
+            ctx.moveTo(s.x - s.r * 3, s.y); ctx.lineTo(s.x + s.r * 3, s.y);
+            ctx.moveTo(s.x, s.y - s.r * 3); ctx.lineTo(s.x, s.y + s.r * 3);
+            ctx.stroke(); ctx.restore();
+          }
+        }
+        requestAnimationFrame(draw);
+      }
+      window.addEventListener('resize', function () {
+        resize();
+        for (var i = 0; i < stars.length; i++) {
+          if (stars[i].x > canvas.width) stars[i].x = Math.random() * canvas.width;
+          if (stars[i].y > canvas.height) stars[i].y = Math.random() * canvas.height;
+        }
+      });
+      init(); requestAnimationFrame(draw);
+    })();
+
+    // ====== 流星 ======
+    (function () {
+      var box = document.getElementById('shootingStars');
+      function go() {
+        var d = document.createElement('div');
+        d.className = 'shooting-star';
+        d.style.top = Math.random() * 40 + '%';
+        d.style.left = Math.random() * 60 + '%';
+        d.style.transform = 'rotate(' + (30 + Math.random() * 20) + 'deg)';
+        box.appendChild(d);
+        setTimeout(function () { d.remove(); }, 1500);
+      }
+      setInterval(function () { if (Math.random() < 0.4) go(); }, 4000);
+    })();
+
+    // ====== Mock 数据（字段与 GET /api/history 返回对齐） ======
+    // 记录结构：record_id / type / keyword / summary / created_at / input / report
+    function buildReport(zodiac, summary, detail) {
+      return {
+        zodiac_sign: zodiac,
+        trait: detail,
+        fortune: {
+          career: summary + '，事业上稳步推进。',
+          love: '感情方面，真诚沟通会让关系更进一步。',
+          health: '健康方面，注意劳逸结合，保持良好作息。'
+        },
+        lucky_color: ['紫色'],
+        lucky_number: [7],
+        suggestion: '保持耐心，循序渐进，好运会持续累积。'
+      };
+    }
+
+    var CONSTELLATION_DATA = [
+      { record_id: 1, type: 'constellation', keyword: '天秤座', summary: '天秤座本周运势上升，感情线活跃', created_at: '2026-08-04 21:30',
+        input: { birth_date: '1995-10-05', birth_time: '14:30', birth_place: '北京', gender: '女', emotion_status: '恋爱', occupation: '设计师', focus: '事业与感情' },
+        report: buildReport('天秤座', '天秤座本周整体运势较为顺畅', '人际与感情领域表现活跃，工作中易获得同伴支持，适合推进合作项目。') },
+      { record_id: 2, type: 'constellation', keyword: '双子座', summary: '双子座今日思维敏捷，学习效率高', created_at: '2026-08-04 09:15',
+        input: { birth_date: '1992-06-08', birth_time: '09:00', birth_place: '上海', gender: '男', emotion_status: '单身', occupation: '程序员', focus: '事业' },
+        report: buildReport('双子座', '双子座今日思维活跃，头脑清晰', '学习与创作效率俱佳，适合处理逻辑与沟通任务，注意避免分心。') },
+      { record_id: 3, type: 'constellation', keyword: '射手座', summary: '射手座出行运佳，适合短途旅行', created_at: '2026-08-03 20:05',
+        input: { birth_date: '1989-12-01', birth_time: '20:00', birth_place: '广州', gender: '女', emotion_status: '已婚', occupation: '教师', focus: '健康' },
+        report: buildReport('射手座', '射手座近期出行运势上佳', '短途旅行或户外活动将带来愉快体验，心态乐观豁达，易吸引贵人相助。') },
+      { record_id: 4, type: 'constellation', keyword: '双鱼座', summary: '双鱼座直觉敏锐，灵感涌现', created_at: '2026-08-03 11:42',
+        input: { birth_date: '1990-03-15', birth_time: '06:30', birth_place: '成都', gender: '女', emotion_status: '恋爱', occupation: '插画师', focus: '感情' },
+        report: buildReport('双鱼座', '双鱼座今日直觉异常敏锐', '艺术与创意灵感源源不断，适合创作类活动，感情上真诚表达更能打动人。') },
+      { record_id: 5, type: 'constellation', keyword: '狮子座', summary: '狮子座职场高光，领导力显现', created_at: '2026-08-02 22:10',
+        input: { birth_date: '1993-07-28', birth_time: '12:00', birth_place: '深圳', gender: '男', emotion_status: '单身', occupation: '产品经理', focus: '事业' },
+        report: buildReport('狮子座', '狮子座今日职场气场全开', '领导力与执行力备受认可，适合主导团队项目，注意保持谦逊。') },
+      { record_id: 6, type: 'constellation', keyword: '处女座', summary: '处女座财务运稳中有升，理性投资', created_at: '2026-08-02 08:55',
+        input: { birth_date: '1991-09-02', birth_time: '18:00', birth_place: '杭州', gender: '女', emotion_status: '已婚', occupation: '财务', focus: '事业' },
+        report: buildReport('处女座', '处女座近期财务状况稳中有升', '适合理性分析与投资规划，注重细节能发现别人忽略的机会。') },
+      { record_id: 7, type: 'constellation', keyword: '金牛座', summary: '金牛座身心平衡，健康运佳', created_at: '2026-08-01 19:30',
+        input: { birth_date: '1988-05-20', birth_time: '08:00', birth_place: '南京', gender: '男', emotion_status: '恋爱', occupation: '工程师', focus: '健康' },
+        report: buildReport('金牛座', '金牛座今日身心状态平衡', '健康运较佳，适合安排适度的运动与休息，工作上按部就班即可。') }
+    ];
+
+    var DREAM_DATA = [
+      { record_id: 8, type: 'dream', keyword: '湖水', summary: '梦见水流，主财运与情绪的流动', created_at: '2026-08-04 08:20',
+        input: { dream_content: '我梦到自己在夜晚的湖边散步，水面泛着银光……', dream_time: '昨晚', gender: '女', age_group: '26-35', occupation: '设计师', recent_state: '压力大', focus: '事业' },
+        report: { meaning: '梦见水流，主财运与情绪的流动。清澈的水代表顺遂，浑浊的水提示近期压力积聚。', interpretation: { career: '事业上，若水清亮则适合把握晋升机会。', love: '感情中，情感的流动自然顺畅。', health: '健康上，注意排解压力，多做户外放松。' }, suggestions: ['若梦中水是清亮的，近期适合把握投资与晋升机会。', '建议放慢节奏，多做户外放松。', '记录连续梦境，观察情绪变化。'], evaluation: '普通' } },
+      { record_id: 9, type: 'dream', keyword: '飞翔', summary: '梦见飞翔，代表对自由与突破的渴望', created_at: '2026-08-03 22:05',
+        input: { dream_content: '我梦见自己飞过城市上空，感觉很自由……', dream_time: '三天前', gender: '男', age_group: '18-25', occupation: '学生', recent_state: '焦虑', focus: '事业' },
+        report: { meaning: '梦见飞翔，代表对自由与突破的渴望，预示事业或心境正处于上升期。', interpretation: { career: '事业上，大胆推进手头计划。', love: '感情上，勇敢表达自己的想法。', health: '健康上，保持积极心态。' }, suggestions: ['大胆推进手头的计划。', '勇敢表达自己的想法。', '保持自信，近期是做出改变的好时机。'], evaluation: '好梦' } },
+      { record_id: 10, type: 'dream', keyword: '掉牙', summary: '梦见掉牙，多与内心的焦虑和变化有关', created_at: '2026-08-02 07:40',
+        input: { dream_content: '我梦见自己牙齿一颗颗掉落，很害怕……', dream_time: '昨晚', gender: '女', age_group: '36-45', occupation: '教师', recent_state: '压力大', focus: '健康' },
+        report: { meaning: '梦见掉牙，多与内心的焦虑、对变化的恐惧有关，常出现在面临重大抉择的时期。', interpretation: { career: '事业上，把大目标拆解成小步骤。', love: '感情中，正视内心的不安。', health: '健康上，缓解焦虑有助于安眠。' }, suggestions: ['正视内心的不安。', '把大目标拆解成小步骤，一步步执行。', '保证充足睡眠，睡前放松。'], evaluation: '需要注意' } },
+      { record_id: 11, type: 'dream', keyword: '考试', summary: '梦见考试，代表自我检验与期待被认可', created_at: '2026-08-01 18:55',
+        input: { dream_content: '我梦见自己参加一场很难的考试，题目都不会……', dream_time: '上周', gender: '男', age_group: '26-35', occupation: '程序员', recent_state: '开心', focus: '事业' },
+        report: { meaning: '梦见考试，代表自我检验与期待被认可的心理，常见于对自己要求较高的人。', interpretation: { career: '事业上，关注过程而非结果评判。', love: '感情中，展现真实的自己。', health: '健康上，减轻自我施压。' }, suggestions: ['把关注点从结果评判转移到过程成长。', '提前准备会带来更多从容。', '学会接纳不完美。'], evaluation: '普通' } },
+      { record_id: 12, type: 'dream', keyword: '蛇', summary: '梦见蛇，象征潜在的压力与转变', created_at: '2026-07-31 21:20',
+        input: { dream_content: '我梦见一条大蛇追着我跑，怎么也甩不掉……', dream_time: '昨晚', gender: '女', age_group: '46-55', occupation: '会计', recent_state: '焦虑', focus: '感情' },
+        report: { meaning: '梦见蛇，通常象征着潜在的压力、危机或转变；中国文化中蛇也常被视为智慧的象征。', interpretation: { career: '事业上，明辨忠奸，谨慎推进。', love: '感情中，警惕身边人际隐患。', health: '健康上，保持冷静放松。' }, suggestions: ['冷静审视身边的人与事，明辨忠奸。', '遇到棘手问题可求助信任的师长或朋友。', '保持规律作息，缓解焦虑。'], evaluation: '需要注意' } }
+    ];
+
+    var PAGE_SIZE = 10; // 与 API page_size 默认值一致
+    var currentTab = 'constellation';
+    var currentPage = 1;
+
+    function getData() { return currentTab === 'constellation' ? CONSTELLATION_DATA : DREAM_DATA; }
+
+    // ====== 轻提示 ======
+    function showToast(msg) {
+      var t = document.getElementById('miniToast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(function () { t.classList.remove('show'); }, 1600);
+    }
+
+    // ====== 渲染列表 ======
+    function render() {
+      var data = getData();
+      var listEl = document.getElementById('recordList');
+      var emptyEl = document.getElementById('emptyState');
+      var prevBtn = document.getElementById('btnPrev');
+      var nextBtn = document.getElementById('btnNext');
+      var pageInfo = document.getElementById('pageInfo');
+      var pageTotal = document.getElementById('pageTotal');
+
+      // 空数据 -> 空提示 + 隐藏分页
+      if (data.length === 0) {
+        listEl.innerHTML = '';
+        emptyEl.classList.add('show');
+        prevBtn.disabled = true;
+        nextBtn.disabled = true;
+        pageInfo.style.opacity = '0.3';
+        pageTotal.textContent = '1';
+        document.getElementById('pageCurrent').textContent = '1';
+        return;
+      }
+      emptyEl.classList.remove('show');
+
+      var totalPages = Math.ceil(data.length / PAGE_SIZE);
+      if (currentPage > totalPages) currentPage = totalPages;
+      if (currentPage < 1) currentPage = 1;
+
+      var start = (currentPage - 1) * PAGE_SIZE;
+      var end = Math.min(start + PAGE_SIZE, data.length);
+      var pageData = data.slice(start, end);
+
+      var html = '';
+      for (var i = 0; i < pageData.length; i++) {
+        var item = pageData[i];
+        var globalIndex = start + i;
+        var tagClass = item.type === 'constellation' ? '' : ' tag-dream';
+        var tagText = item.type === 'constellation' ? '星座分析' : '周公解梦';
+        html +=
+          '<div class="record-item" data-index="' + globalIndex + '">' +
+            '<div class="record-header">' +
+              '<span class="record-tag' + tagClass + '">' + tagText + '</span>' +
+              '<div class="record-body">' +
+                '<div class="record-time">' + item.created_at + '</div>' +
+                '<div class="record-summary">【' + item.keyword + '】' + item.summary + '</div>' +
+              '</div>' +
+              '<div class="record-actions">' +
+                '<button type="button" class="record-view-btn">查看详情</button>' +
+                '<button type="button" class="record-del-btn">删除</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+      }
+      listEl.innerHTML = html;
+
+      // 分页按钮禁用态
+      prevBtn.disabled = (currentPage === 1);
+      nextBtn.disabled = (currentPage === totalPages);
+      pageInfo.style.opacity = '1';
+      document.getElementById('pageCurrent').textContent = currentPage;
+      pageTotal.textContent = totalPages;
+
+      // 列表淡入动画
+      listEl.classList.remove('list-fade-in');
+      void listEl.offsetWidth;
+      listEl.classList.add('list-fade-in');
+
+      bindActions();
+    }
+
+    // ====== 查看详情 / 删除 ======
+    function bindActions() {
+      var headers = document.querySelectorAll('.record-header');
+      headers.forEach(function (header) {
+        header.addEventListener('click', function (e) {
+          var itemEl = this.closest('.record-item');
+          var index = parseInt(itemEl.getAttribute('data-index'), 10);
+          if (e.target.classList.contains('record-del-btn')) { deleteRecord(index); return; }
+          // 查看按钮 / 点击记录主体 -> 进入详情页
+          goDetail(index);
+        });
+      });
+    }
+
+    // 查看详情：把整条记录写入 localStorage，跳转独立详情页（对应 GET /api/history/{id}）
+    function goDetail(index) {
+      var item = getData()[index];
+      localStorage.setItem('starDreamDetail', JSON.stringify(item));
+      console.log('GET /api/history/' + item.record_id);
+      window.location.href = '06_历史详情原型.html';
+    }
+
+    // 删除：确认后模拟 DELETE /api/history/{id}
+    function deleteRecord(index) {
+      var item = getData()[index];
+      if (!window.confirm('确定删除该记录吗？')) return;
+      getData().splice(index, 1);
+      console.log('DELETE /api/history/' + item.record_id);
+      showToast('删除成功');
+      render();
+    }
+
+    // ====== 选项卡切换 ======
+    var tabBtns = document.querySelectorAll('.tab-btn');
+    var indicator = document.getElementById('tabIndicator');
+    tabBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var tab = btn.getAttribute('data-tab');
+        if (tab === currentTab) return;
+        currentTab = tab;
+        currentPage = 1;
+        tabBtns.forEach(function (b) { b.classList.toggle('active', b === btn); });
+        indicator.classList.toggle('right', tab === 'dream');
+        render();
+      });
+    });
+
+    // ====== 分页 ======
+    document.getElementById('btnPrev').addEventListener('click', function () {
+      if (currentPage > 1) { currentPage--; render(); }
+    });
+    document.getElementById('btnNext').addEventListener('click', function () {
+      var totalPages = Math.ceil(getData().length / PAGE_SIZE);
+      if (currentPage < totalPages) { currentPage++; render(); }
+    });
+
+    // ====== 空状态引导 ======
+    document.getElementById('btnEmptyAnalyze').addEventListener('click', function () { window.location.href = '04_星座分析原型.html'; });
+    document.getElementById('btnEmptyDream').addEventListener('click', function () { window.location.href = '05_周公解梦原型.html'; });
+
+    // ====== 返回主页 ======
+    document.getElementById('btnBack').addEventListener('click', function () {
+      window.location.href = '01_主页原型.html';
+    });
+
+    // ====== 初始化 ======
+    render();
+  </script>
+</body>
+</html>

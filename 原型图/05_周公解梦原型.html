@@ -1,0 +1,917 @@
+<!-- 文件名: 原型图/05_周公解梦原型.html -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>星梦智能助手 - 周公解梦</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* ====== 全局重置 ====== */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      font-family: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', sans-serif;
+      overflow-x: hidden;
+      overflow-y: auto;
+      background: #050816;
+    }
+
+    /* ====== 星空背景 ====== */
+    .starfield-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background: url('../背景图片/背景图片.png') center center / cover no-repeat;
+    }
+
+    /* ====== 星光粒子 ====== */
+    #starCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* ====== 流星 ====== */
+    .shooting-star {
+      position: fixed;
+      width: 80px;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.8), transparent);
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0;
+      animation: shoot 1.5s ease-out forwards;
+    }
+    @keyframes shoot {
+      0%   { opacity: 0; transform: translateX(0) translateY(0); }
+      10%  { opacity: 1; }
+      100% { opacity: 0; transform: translateX(300px) translateY(200px); }
+    }
+
+    /* ====== 页面容器 ====== */
+    .page-wrapper {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+    }
+
+    /* ====== 顶部导航 ====== */
+    .top-nav {
+      width: 880px;
+      max-width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 26px;
+      padding: 0 4px;
+    }
+
+    .back-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      color: rgba(200, 200, 220, 0.55);
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: color 0.3s;
+      background: none;
+      border: none;
+      outline: none;
+    }
+    .back-btn:hover { color: rgba(230, 220, 245, 0.95); }
+
+    .nav-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-logo {
+      width: 34px;
+      height: 34px;
+      filter: drop-shadow(0 0 6px rgba(200, 200, 255, 0.4));
+    }
+
+    .nav-title-text {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 4px;
+      background: linear-gradient(135deg, #ffffff 0%, #e0d8f0 40%, #d4c5a9 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .nav-placeholder { width: 92px; }
+
+    /* ====== 主卡片 ====== */
+    .main-card {
+      position: relative;
+      width: 880px;
+      max-width: 100%;
+      border-radius: 22px;
+      background: rgba(12, 16, 42, 0.25);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(200, 195, 170, 0.15);
+      box-shadow:
+        0 0 40px rgba(100, 90, 180, 0.04),
+        inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      overflow: hidden;
+    }
+
+    .main-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 5%;
+      right: 5%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(212, 197, 169, 0.25), transparent);
+      z-index: 1;
+    }
+
+    /* ====== 表单区 ====== */
+    .form-section {
+      padding: 30px 36px 0;
+    }
+
+    .section-title {
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: 3px;
+      color: rgba(230, 225, 240, 0.85);
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(180, 170, 220, 0.15), transparent);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px 24px;
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      position: relative;
+    }
+
+    .span-2 { grid-column: span 2; }
+
+    .field-label {
+      font-size: 13px;
+      color: rgba(200, 200, 220, 0.55);
+      letter-spacing: 1px;
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      color: #fff;
+      font-size: 14px;
+      letter-spacing: 1px;
+      outline: none;
+      transition: all 0.3s;
+      appearance: none;
+      -webkit-appearance: none;
+      font-family: inherit;
+    }
+
+    .input-field::placeholder { color: rgba(200, 200, 220, 0.25); }
+
+    .input-field:focus {
+      border-color: rgba(130, 120, 220, 0.35);
+      background: rgba(255, 255, 255, 0.04);
+      box-shadow: 0 0 12px rgba(120, 110, 220, 0.06);
+    }
+
+    .input-field.error {
+      border-color: rgba(220, 80, 80, 0.45);
+      box-shadow: 0 0 10px rgba(220, 80, 80, 0.06);
+    }
+
+    /* 下拉框自定义箭头 */
+    select.input-field {
+      background-image: url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23aaaacc' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      padding-right: 36px;
+      cursor: pointer;
+    }
+
+    select.input-field option {
+      background: #12163a;
+      color: #fff;
+    }
+
+    .field-error {
+      font-size: 11px;
+      color: rgba(220, 100, 100, 0.8);
+      letter-spacing: 0.5px;
+      opacity: 0;
+      transform: translateY(-3px);
+      transition: all 0.25s;
+    }
+    .field-error.show { opacity: 1; transform: translateY(0); }
+
+    /* 字数提示 */
+    .char-hint {
+      font-size: 11px;
+      color: rgba(200, 200, 220, 0.3);
+      letter-spacing: 0.5px;
+      text-align: right;
+    }
+    .char-hint.valid { color: rgba(140, 160, 220, 0.5); }
+
+    /* ====== 提交按钮 ====== */
+    .btn-area {
+      padding: 28px 36px 34px;
+    }
+
+    .submit-btn {
+      position: relative;
+      width: 100%;
+      height: 58px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(180, 170, 220, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      overflow: hidden;
+      outline: none;
+    }
+
+    .submit-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at center, rgba(120, 100, 220, 0.06) 0%, transparent 70%);
+      pointer-events: none;
+      transition: all 0.4s;
+    }
+
+    .submit-btn::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 15%;
+      right: 15%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(140, 130, 220, 0.3), transparent);
+      pointer-events: none;
+      transition: all 0.4s;
+    }
+
+    .submit-btn:hover:not(:disabled) {
+      transform: scale(1.01);
+      border-color: rgba(180, 170, 240, 0.28);
+      box-shadow: 0 0 34px rgba(130, 110, 220, 0.12), inset 0 0 18px rgba(130, 110, 220, 0.04);
+      background: rgba(255, 255, 255, 0.045);
+    }
+
+    .submit-btn:hover:not(:disabled)::before {
+      background: radial-gradient(ellipse at center, rgba(140, 120, 240, 0.1) 0%, transparent 70%);
+    }
+
+    .submit-btn:hover:not(:disabled)::after {
+      background: linear-gradient(90deg, transparent, rgba(160, 150, 240, 0.5), transparent);
+      left: 8%;
+      right: 8%;
+    }
+
+    .submit-btn:active:not(:disabled) { transform: scale(0.99); }
+    .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .submit-btn.loading { pointer-events: none; }
+
+    .submit-label {
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: 6px;
+      color: #e8e0f0;
+      text-shadow: 0 0 18px rgba(180, 170, 220, 0.2);
+    }
+
+    .btn-spinner {
+      display: none;
+      width: 18px;
+      height: 18px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin-right: 10px;
+    }
+    .submit-btn.loading .btn-spinner { display: block; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ====== 结果展示区 ====== */
+    .result-section {
+      display: none;
+      border-top: 1px solid rgba(180, 180, 220, 0.06);
+      padding: 30px 36px 36px;
+    }
+
+    .result-section.show {
+      display: block;
+      animation: resultFadeIn 0.6s ease-out;
+    }
+
+    @keyframes resultFadeIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .result-icon {
+      font-size: 46px;
+      filter: drop-shadow(0 0 10px rgba(200, 190, 255, 0.35));
+    }
+
+    .result-name {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      background: linear-gradient(135deg, #ffffff 0%, #e0d8f0 60%, #d4c5a9 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .result-sub {
+      font-size: 13px;
+      color: rgba(200, 200, 220, 0.4);
+      letter-spacing: 2px;
+      margin-top: 4px;
+    }
+
+    .result-item {
+      margin-bottom: 16px;
+      padding: 16px 20px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(180, 170, 220, 0.08);
+    }
+
+    .result-item-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      color: rgba(190, 180, 240, 0.85);
+      margin-bottom: 10px;
+    }
+
+    .result-item-text {
+      font-size: 14px;
+      line-height: 1.9;
+      color: rgba(210, 210, 225, 0.75);
+      letter-spacing: 0.5px;
+    }
+
+    /* 整体评价 - 星级 */
+    .rating-box {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .stars {
+      font-size: 22px;
+      letter-spacing: 4px;
+      color: rgba(212, 197, 169, 0.85);
+      text-shadow: 0 0 10px rgba(212, 197, 169, 0.25);
+    }
+
+    .stars .dim {
+      color: rgba(180, 180, 220, 0.15);
+    }
+
+    .rating-label {
+      font-size: 13px;
+      color: rgba(200, 200, 220, 0.45);
+      letter-spacing: 1px;
+    }
+
+    /* ====== 解梦结果：三角度解读 / 建议列表 / 评价徽章 ====== */
+    .fortune-dim {
+      margin-bottom: 10px;
+      line-height: 1.8;
+    }
+    .fortune-dim:last-child { margin-bottom: 0; }
+    .fortune-tag {
+      display: inline-block;
+      padding: 1px 8px;
+      margin-right: 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: rgba(190, 180, 240, 0.9);
+      background: rgba(130, 110, 220, 0.12);
+      border: 1px solid rgba(180, 170, 220, 0.12);
+    }
+    .suggest-list {
+      margin: 0;
+      padding-left: 18px;
+      line-height: 1.9;
+      color: rgba(210, 210, 225, 0.75);
+    }
+    .suggest-list li { margin-bottom: 6px; }
+    .evaluation-badge {
+      display: inline-block;
+      padding: 6px 20px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      background: rgba(130, 110, 220, 0.15);
+      border: 1px solid rgba(180, 170, 220, 0.2);
+      color: rgba(230, 220, 245, 0.95);
+    }
+
+    /* ====== 入场动画 ====== */
+    .fade-in-up {
+      opacity: 0;
+      transform: translateY(24px);
+      animation: fadeInUp 0.7s ease-out forwards;
+    }
+    .fade-in-up.d1 { animation-delay: 0.15s; }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ====== 响应式 ====== */
+    @media (max-width: 900px) {
+      .page-wrapper { justify-content: flex-start; }
+      .form-grid { grid-template-columns: 1fr; }
+      .span-2 { grid-column: span 1; }
+      .nav-placeholder { width: 70px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 星空背景 -->
+  <div class="starfield-bg"></div>
+  <canvas id="starCanvas"></canvas>
+  <div id="shootingStars"></div>
+
+  <!-- 页面容器 -->
+  <div class="page-wrapper">
+
+    <!-- 顶部导航 -->
+    <div class="top-nav fade-in-up">
+      <button class="back-btn" id="btnBack">
+        <span>←</span>
+        <span>返回主页</span>
+      </button>
+      <div class="nav-title">
+        <div class="nav-logo">
+          <svg viewBox="0 0 42 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M26 4C20 4 16 9 16 16C16 23 20 28 26 28C21 26 18 21 18 16C18 11 21 6 26 4Z"
+                  fill="rgba(220,220,240,0.85)" filter="url(#mgl)"/>
+            <path d="M8 14L9.5 19.5L14 21L9.5 22.5L8 28L6.5 22.5L2 21L6.5 19.5L8 14Z"
+                  fill="rgba(230,220,200,0.9)" filter="url(#sgl)"/>
+            <defs>
+              <filter id="mgl" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="1.5" result="b"/>
+                <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+              <filter id="sgl" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="1.2" result="b"/>
+                <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+          </svg>
+        </div>
+        <span class="nav-title-text">周公解梦</span>
+      </div>
+      <div class="nav-placeholder"></div>
+    </div>
+
+    <!-- 主卡片 -->
+    <div class="main-card fade-in-up d1">
+
+      <!-- 表单区 -->
+      <div class="form-section">
+        <div class="section-title">🌙 梦境信息</div>
+
+        <div class="form-grid">
+          <form id="dreamForm" novalidate>
+
+          <!-- 1. 梦境内容 -->
+          <div class="form-field span-2" id="fieldDream">
+            <label class="field-label">梦境内容</label>
+            <textarea class="input-field" id="dreamText" name="dream_content" rows="3" maxlength="200"
+                      placeholder="请描述你的梦境，例如：我梦到自己在夜晚的湖边散步，水面泛着银光……" style="resize:none; line-height:1.7;"></textarea>
+            <div class="flex items-center justify-between">
+              <div class="field-error" id="errDream">至少输入 10 个字符</div>
+              <div class="char-hint" id="charHint">0 / 200</div>
+            </div>
+          </div>
+
+          <!-- 2. 做梦时间 -->
+          <div class="form-field" id="fieldTime">
+            <label class="field-label">做梦时间</label>
+            <input class="input-field" type="text" id="dreamTime" name="dream_time" placeholder="例如：昨晚 / 前天夜里">
+            <div class="field-error" id="errTime">请填写做梦时间</div>
+          </div>
+
+          <!-- 3. 性别 -->
+          <div class="form-field" id="fieldGender">
+            <label class="field-label">性别</label>
+            <select class="input-field" id="gender" name="gender">
+              <option value="">请选择</option>
+              <option value="男">男</option>
+              <option value="女">女</option>
+            </select>
+            <div class="field-error" id="errGender">请选择性别</div>
+          </div>
+
+          <!-- 4. 年龄 -->
+          <div class="form-field" id="fieldAge">
+            <label class="field-label">年龄</label>
+            <select class="input-field" id="age" name="age_group">
+              <option value="">请选择</option>
+              <option value="18-25">18 - 25</option>
+              <option value="26-35">26 - 35</option>
+              <option value="36-45">36 - 45</option>
+              <option value="46-55">46 - 55</option>
+              <option value="56+">56+</option>
+            </select>
+            <div class="field-error" id="errAge">请选择年龄段</div>
+          </div>
+
+          <!-- 5. 职业 -->
+          <div class="form-field" id="fieldCareer">
+            <label class="field-label">职业</label>
+            <input class="input-field" type="text" id="career" name="occupation" placeholder="例如：设计师 / 教师">
+            <div class="field-error" id="errCareer">请填写职业</div>
+          </div>
+
+          <!-- 6. 近期状态 -->
+          <div class="form-field" id="fieldState">
+            <label class="field-label">近期状态</label>
+            <input class="input-field" type="text" id="state" name="recent_state" placeholder="例如：压力大 / 心情开心">
+            <div class="field-error" id="errState">请填写近期状态</div>
+          </div>
+
+          <!-- 7. 解梦关注点 -->
+          <div class="form-field" id="fieldFocus">
+            <label class="field-label">解梦关注点</label>
+            <input class="input-field" type="text" id="focus" name="focus" placeholder="例如：梦境预示什么 / 感情走向">
+            <div class="field-error" id="errFocus">请填写解梦关注点</div>
+          </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- 提交按钮 -->
+      <div class="btn-area">
+        <button class="submit-btn" id="btnSubmit">
+          <span class="btn-spinner"></span>
+          <span class="submit-label">🌙 立即解梦</span>
+        </button>
+      </div>
+
+      <!-- 结果展示区 -->
+      <div class="result-section" id="resultSection">
+        <div class="result-header">
+          <div class="result-icon">🌙</div>
+          <div>
+            <div class="result-name" id="resultTitle">梦境解析</div>
+            <div class="result-sub" id="resultSub"></div>
+          </div>
+        </div>
+
+        <div class="result-item">
+          <div class="result-item-title">🌠 梦境寓意</div>
+          <div class="result-item-text" id="meaningText"></div>
+        </div>
+
+        <div class="result-item">
+          <div class="result-item-title">🔍 角度解读</div>
+          <div class="result-item-text" id="angleText"></div>
+        </div>
+
+        <div class="result-item">
+          <div class="result-item-title">💡 建议</div>
+          <div class="result-item-text" id="suggestText"></div>
+        </div>
+
+        <div class="result-item">
+          <div class="result-item-title">⭐ 整体评价</div>
+          <div class="evaluation-badge" id="evaluationBadge"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ====== 登录守卫：无有效 token 时跳转登录页 ======
+    (function () {
+      var token = localStorage.getItem('starDreamToken');
+      var exp = localStorage.getItem('starDreamExpires');
+      if (!token || !exp || Date.now() >= Number(exp)) {
+        window.location.href = '02_登录注册原型.html';
+      }
+    })();
+
+    // ====== 梦境解读模拟数据（关键词匹配） ======
+    var DREAM_DATA = [
+      { keys: ['水', '河', '海', '湖', '江'], data: {
+        meaning: '梦见水流，主财运与情绪的流动。清澈的水代表顺遂，浑浊的水则提示近期压力积聚，需要排解。',
+        angle: '从情绪角度看，水象征潜意识的流动状态；从现实看，此梦多与近期财务变动或人际关系的走向相关。',
+        suggest: '若梦中水是清亮的，近期适合把握投资与晋升机会；若水质浑浊，建议放慢节奏，多做户外放松。',
+        rating: 4 } },
+      { keys: ['飞', '飞翔', '天空', '云端'], data: {
+        meaning: '梦见飞翔，代表对自由与突破的渴望，预示事业或心境正处于上升期，即将迎来新的高度。',
+        angle: '飞翔梦多出现在目标明确或压力释放的阶段，象征挣脱束缚的潜意识愿望，也暗示自信心的提升。',
+        suggest: '大胆推进手头的计划，勇敢表达自己的想法，近期是做出改变的好时机。',
+        rating: 5 } },
+      { keys: ['蛇', '龙', '虫'], data: {
+        meaning: '梦见蛇，通常象征着潜在的压力、危机或转变；但在中国文化中，蛇也常被视为智慧的象征。',
+        angle: '若梦中蛇未攻击你，预示化险为夷；若被蛇追赶，则提示近期需警惕身边的人际或职场隐患。',
+        suggest: '冷静审视身边的人与事，明辨忠奸。遇到棘手问题可求助信任的师长或朋友。',
+        rating: 3 } },
+      { keys: ['掉牙', '牙', '掉落'], data: {
+        meaning: '梦见掉牙，多与内心的焦虑、对变化的恐惧有关，常出现在面临重大抉择或身份转变的时期。',
+        angle: '掉牙梦暗示对自身形象的担忧，或对即将到来的变化缺乏安全感，需要重新建立掌控感。',
+        suggest: '正视内心的不安，把大目标拆解成小步骤，一步步执行会大幅缓解焦虑。',
+        rating: 3 } },
+      { keys: ['追', '逃跑', '奔跑', '躲避'], data: {
+        meaning: '梦见被追赶，是典型的压力梦境，反映现实中被追赶、被要求或自我逃避的状态。',
+        angle: '被谁追赶、最终是否逃脱，都映射着你对某项责任的真实态度，勇敢转身面对才是破局之道。',
+        suggest: '找出近期最让你喘不过气的那件事，直面它、解决它，梦境自然会消散。',
+        rating: 3 } },
+      { keys: ['考试', '面试', '测验'], data: {
+        meaning: '梦见考试，代表自我检验与期待被认可的心理，常见于对自己要求较高的完美主义者。',
+        angle: '此类梦多与近期的工作考核、任务交付有关，反映你对表现的在意程度，也暗示准备是否充分。',
+        suggest: '把关注点从"结果评判"转移到"过程成长"，提前准备会带来更多从容。',
+        rating: 4 } },
+      { keys: ['死亡', '葬礼', '坟墓'], data: {
+        meaning: '梦见死亡，并非凶兆，通常象征一个阶段的结束与新生，寓意旧事物正在让位给新的开始。',
+        angle: '死亡在梦境中是"蜕变"的隐喻，预示你将告别某种旧状态，迎来焕然一新的局面。',
+        suggest: '果断与消耗你的人或事告别，拥抱变化，前方的路会更宽阔。',
+        rating: 4 } },
+      { keys: ['金子', '钱', '财'], data: {
+        meaning: '梦见金钱或财富，主财运，也反映你对安全感和物质保障的关注程度。',
+        angle: '捡到钱预示意外之喜；丢钱则提示近期理财需谨慎，避免冲动消费或高风险投资。',
+        suggest: '合理规划收支，稳健理财。财富的增长往往来自日积月累的坚持。',
+        rating: 4 } }
+    ];
+
+    var DEFAULT_RESULT = {
+      meaning: '梦境通常是你潜意识的投射，反映出近期内心最真实的渴望与担忧。',
+      angle: '结合你的近期状态来看，此梦多与工作生活节奏、情绪起伏密切相关，是内心在自我整理和调节。',
+      suggest: '保持规律作息，睡前放松心情。记录下连续出现的梦境，往往能发现内心真正关注的方向。',
+      rating: 3
+    };
+
+    // ====== 关键词匹配 ======
+    function matchDream(text) {
+      for (var i = 0; i < DREAM_DATA.length; i++) {
+        var item = DREAM_DATA[i];
+        for (var j = 0; j < item.keys.length; j++) {
+          if (text.indexOf(item.keys[j]) !== -1) {
+            return item.data;
+          }
+        }
+      }
+      return DEFAULT_RESULT;
+    }
+
+    // ====== 星空粒子 ======
+    (function () {
+      var canvas = document.getElementById('starCanvas');
+      var ctx = canvas.getContext('2d');
+      var stars = [];
+      var N = 120;
+      function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+      function mk() {
+        return {
+          x: Math.random() * canvas.width, y: Math.random() * canvas.height,
+          r: Math.random() * 1.5 + 0.3, a: Math.random() * 0.8 + 0.2,
+          ds: (Math.random() - 0.5) * 0.008, mn: 0.1, mx: 1, ph: Math.random() * Math.PI * 2
+        };
+      }
+      function init() { resize(); stars = []; for (var i = 0; i < N; i++) stars.push(mk()); }
+      function draw(t) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (var i = 0; i < stars.length; i++) {
+          var s = stars[i];
+          s.a += s.ds;
+          if (s.a <= s.mn || s.a >= s.mx) s.ds *= -1;
+          var tw = 0.5 + 0.5 * Math.sin(t * 0.001 + s.ph);
+          var ca = s.a * (0.6 + 0.4 * tw);
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(220,220,255,' + ca + ')';
+          ctx.fill();
+          if (s.r > 1.2) {
+            ctx.save(); ctx.globalAlpha = ca * 0.3;
+            ctx.strokeStyle = 'rgba(200,200,255,0.5)'; ctx.lineWidth = 0.5;
+            ctx.beginPath();
+            ctx.moveTo(s.x - s.r * 3, s.y); ctx.lineTo(s.x + s.r * 3, s.y);
+            ctx.moveTo(s.x, s.y - s.r * 3); ctx.lineTo(s.x, s.y + s.r * 3);
+            ctx.stroke(); ctx.restore();
+          }
+        }
+        requestAnimationFrame(draw);
+      }
+      window.addEventListener('resize', function () {
+        resize();
+        for (var i = 0; i < stars.length; i++) {
+          if (stars[i].x > canvas.width) stars[i].x = Math.random() * canvas.width;
+          if (stars[i].y > canvas.height) stars[i].y = Math.random() * canvas.height;
+        }
+      });
+      init(); requestAnimationFrame(draw);
+    })();
+
+    // ====== 流星 ======
+    (function () {
+      var box = document.getElementById('shootingStars');
+      function go() {
+        var d = document.createElement('div');
+        d.className = 'shooting-star';
+        d.style.top = Math.random() * 40 + '%';
+        d.style.left = Math.random() * 60 + '%';
+        d.style.transform = 'rotate(' + (30 + Math.random() * 20) + 'deg)';
+        box.appendChild(d);
+        setTimeout(function () { d.remove(); }, 1500);
+      }
+      setInterval(function () { if (Math.random() < 0.4) go(); }, 4000);
+    })();
+
+    // ====== 字数统计 ======
+    (function () {
+      var dreamText = document.getElementById('dreamText');
+      var charHint = document.getElementById('charHint');
+      dreamText.addEventListener('input', function () {
+        var len = this.value.length;
+        charHint.textContent = len + ' / 200';
+        charHint.classList.toggle('valid', len >= 10);
+        // 清除错误
+        this.classList.remove('error');
+        document.getElementById('errDream').classList.remove('show');
+      });
+    })();
+
+    // ====== 输入时清除错误 ======
+    document.querySelectorAll('.input-field, textarea.input-field').forEach(function (el) {
+      el.addEventListener('change', function () {
+        var field = this.closest('.form-field');
+        var err = field.querySelector('.field-error');
+        if (err) { err.classList.remove('show'); this.classList.remove('error'); }
+      });
+      el.addEventListener('input', function () {
+        var field = this.closest('.form-field');
+        var err = field.querySelector('.field-error');
+        if (err) { err.classList.remove('show'); this.classList.remove('error'); }
+      });
+    });
+
+    // ====== 返回主页 ======
+    document.getElementById('btnBack').addEventListener('click', function () {
+      console.log('navigate to /home');
+      window.location.href = '01_主页原型.html';
+    });
+
+    // ====== 立即解梦 ======
+    document.getElementById('btnSubmit').addEventListener('click', function () {
+      var valid = true;
+
+      var dream = document.getElementById('dreamText').value.trim();
+      var time = document.getElementById('dreamTime').value.trim();
+      var gender = document.getElementById('gender').value;
+      var age = document.getElementById('age').value;
+      var career = document.getElementById('career').value.trim();
+      var state = document.getElementById('state').value.trim();
+      var focus = document.getElementById('focus').value.trim();
+
+      // 梦境内容：至少 10 个字符
+      if (dream.length < 10) {
+        document.getElementById('dreamText').classList.add('error');
+        document.getElementById('errDream').classList.add('show');
+        valid = false;
+      }
+      // 其余字段必填
+      if (!time) { document.getElementById('dreamTime').classList.add('error'); document.getElementById('errTime').classList.add('show'); valid = false; }
+      if (!gender) { document.getElementById('gender').classList.add('error'); document.getElementById('errGender').classList.add('show'); valid = false; }
+      if (!age) { document.getElementById('age').classList.add('error'); document.getElementById('errAge').classList.add('show'); valid = false; }
+      if (!career) { document.getElementById('career').classList.add('error'); document.getElementById('errCareer').classList.add('show'); valid = false; }
+      if (!state) { document.getElementById('state').classList.add('error'); document.getElementById('errState').classList.add('show'); valid = false; }
+      if (!focus) { document.getElementById('focus').classList.add('error'); document.getElementById('errFocus').classList.add('show'); valid = false; }
+
+      if (!valid) return;
+
+      var btn = this;
+      btn.classList.add('loading');
+      btn.disabled = true;
+      btn.querySelector('.submit-label').textContent = '正在解梦';
+
+      // 组装请求负载（字段名与 API 对齐，模拟 POST /api/dream）
+      var payload = {
+        dream_content: dream,
+        dream_time: time,
+        gender: gender,
+        age_group: age,
+        occupation: career,
+        recent_state: state,
+        focus: focus
+      };
+      console.log('POST /api/dream', JSON.stringify(payload));
+
+      // 关键词匹配（模拟 AI 返回）
+      var result = matchDream(dream);
+
+      // 3 秒后显示结果（report 结构对齐 API《AI 输出契约与容错》）
+      setTimeout(function () {
+        var report = {
+          meaning: result.meaning,
+          interpretation: {
+            career: result.angle + ' 事业方面：把握机会，稳步前行。',
+            love: '感情方面：真诚沟通会让关系更进一步，缘分正在靠近。',
+            health: '健康方面：注意劳逸结合，保持良好作息。'
+          },
+          suggestions: [
+            result.suggest,
+            '保持规律作息，睡前放松心情。',
+            '记录连续出现的梦境，往往能发现内心真正关注的方向。'
+          ],
+          evaluation: result.rating >= 4 ? '好梦' : (result.rating === 3 ? '普通' : '需要注意')
+        };
+
+        // 填充结果
+        document.getElementById('resultSub').textContent = '做梦时间：' + time + '　·　性别：' + gender + '　·　年龄：' + age;
+        document.getElementById('meaningText').textContent = report.meaning;
+
+        // 多角度解读（事业/感情/健康）
+        document.getElementById('angleText').innerHTML =
+          '<div class="fortune-dim"><span class="fortune-tag">事业</span>' + report.interpretation.career + '</div>' +
+          '<div class="fortune-dim"><span class="fortune-tag">感情</span>' + report.interpretation.love + '</div>' +
+          '<div class="fortune-dim"><span class="fortune-tag">健康</span>' + report.interpretation.health + '</div>';
+
+        // 现实建议（3~5 条列表）
+        var listHtml = '<ul class="suggest-list">';
+        report.suggestions.forEach(function (it) { listHtml += '<li>' + it + '</li>'; });
+        listHtml += '</ul>';
+        document.getElementById('suggestText').innerHTML = listHtml;
+
+        // 整体评价（枚举：好梦 / 普通 / 需要注意）
+        document.getElementById('evaluationBadge').textContent = report.evaluation;
+
+        // 恢复按钮
+        btn.classList.remove('loading');
+        btn.disabled = false;
+        btn.querySelector('.submit-label').textContent = '🌙 立即解梦';
+
+        // 显示结果区
+        var resultSection = document.getElementById('resultSection');
+        resultSection.classList.remove('show');
+        void resultSection.offsetWidth;
+        resultSection.classList.add('show');
+        resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+        console.log('POST /api/dream 返回 report:', JSON.stringify(report));
+      }, 3000);
+    });
+  </script>
+</body>
+</html>

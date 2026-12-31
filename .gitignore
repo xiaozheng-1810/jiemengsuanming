@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+.venv/
+venv/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Local runtime data and logs
+*.db
+*.sqlite
+*.sqlite3
+*.log
+*.pid
+
+# Editor and tooling state
+.claude/settings.local.json
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

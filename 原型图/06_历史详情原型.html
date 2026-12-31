@@ -1,0 +1,631 @@
+<!-- 文件名: 原型图/06_历史详情原型.html -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>星梦智能助手 - 历史详情</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* ====== 全局重置 ====== */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      font-family: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', sans-serif;
+      overflow-x: hidden;
+      overflow-y: auto;
+      background: #050816;
+    }
+
+    /* ====== 星空背景 ====== */
+    .starfield-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background: url('../背景图片/背景图片.png') center center / cover no-repeat;
+    }
+
+    /* ====== 星光粒子 ====== */
+    #starCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* ====== 流星 ====== */
+    .shooting-star {
+      position: fixed;
+      width: 80px;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.8), transparent);
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0;
+      animation: shoot 1.5s ease-out forwards;
+    }
+    @keyframes shoot {
+      0%   { opacity: 0; transform: translateX(0) translateY(0); }
+      10%  { opacity: 1; }
+      100% { opacity: 0; transform: translateX(300px) translateY(200px); }
+    }
+
+    /* ====== 页面容器 ====== */
+    .page-wrapper {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+    }
+
+    /* ====== 顶部导航 ====== */
+    .top-nav {
+      width: 880px;
+      max-width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 26px;
+      padding: 0 4px;
+    }
+
+    .back-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      color: rgba(200, 200, 220, 0.55);
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: color 0.3s;
+      background: none;
+      border: none;
+      outline: none;
+    }
+    .back-btn:hover { color: rgba(230, 220, 245, 0.95); }
+
+    .nav-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-logo {
+      width: 34px;
+      height: 34px;
+      filter: drop-shadow(0 0 6px rgba(200, 200, 255, 0.4));
+    }
+
+    .nav-title-text {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 4px;
+      background: linear-gradient(135deg, #ffffff 0%, #e0d8f0 40%, #d4c5a9 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .nav-placeholder { width: 92px; }
+
+    /* ====== 主卡片 ====== */
+    .main-card {
+      position: relative;
+      width: 880px;
+      max-width: 100%;
+      border-radius: 22px;
+      background: rgba(12, 16, 42, 0.25);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(200, 195, 170, 0.15);
+      box-shadow:
+        0 0 40px rgba(100, 90, 180, 0.04),
+        inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      overflow: hidden;
+    }
+
+    .main-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 5%;
+      right: 5%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(212, 197, 169, 0.25), transparent);
+      z-index: 1;
+    }
+
+    /* ====== 详情头部 ====== */
+    .detail-head {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 24px 36px 20px;
+      border-bottom: 1px solid rgba(180, 180, 220, 0.06);
+    }
+
+    .record-tag {
+      flex-shrink: 0;
+      padding: 4px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      letter-spacing: 1px;
+      color: rgba(190, 180, 240, 0.9);
+      background: rgba(130, 110, 220, 0.12);
+      border: 1px solid rgba(180, 170, 220, 0.14);
+    }
+    .record-tag.tag-dream {
+      color: rgba(212, 197, 169, 0.9);
+      background: rgba(180, 150, 90, 0.1);
+      border-color: rgba(212, 197, 169, 0.18);
+    }
+
+    .detail-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      background: linear-gradient(135deg, #ffffff 0%, #e0d8f0 60%, #d4c5a9 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .detail-time {
+      margin-left: auto;
+      font-size: 13px;
+      color: rgba(200, 200, 220, 0.4);
+      letter-spacing: 1px;
+      flex-shrink: 0;
+    }
+
+    /* ====== 详情内容 ====== */
+    .detail-body {
+      padding: 22px 36px 26px;
+    }
+
+    .block-title {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 3px;
+      color: rgba(230, 225, 240, 0.85);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .block-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(180, 170, 220, 0.15), transparent);
+    }
+
+    .section-block {
+      margin-bottom: 26px;
+    }
+    .section-block:last-child { margin-bottom: 0; }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .info-cell {
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(180, 170, 220, 0.08);
+    }
+    .info-cell.span-2 { grid-column: span 2; }
+
+    .info-label {
+      font-size: 12px;
+      color: rgba(200, 200, 220, 0.4);
+      letter-spacing: 1px;
+      margin-bottom: 5px;
+    }
+
+    .info-value {
+      font-size: 14px;
+      color: rgba(225, 220, 240, 0.85);
+      letter-spacing: 0.5px;
+      line-height: 1.6;
+      word-break: break-all;
+    }
+
+    /* ====== 报告条目 ====== */
+    .result-item {
+      margin-bottom: 14px;
+      padding: 16px 20px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(180, 170, 220, 0.08);
+    }
+
+    .result-item-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      color: rgba(190, 180, 240, 0.85);
+      margin-bottom: 10px;
+    }
+
+    .result-item-text {
+      font-size: 14px;
+      line-height: 1.9;
+      color: rgba(210, 210, 225, 0.75);
+      letter-spacing: 0.5px;
+    }
+
+    .fortune-dim {
+      margin-bottom: 10px;
+      line-height: 1.8;
+    }
+    .fortune-dim:last-child { margin-bottom: 0; }
+    .fortune-tag {
+      display: inline-block;
+      padding: 1px 8px;
+      margin-right: 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: rgba(190, 180, 240, 0.9);
+      background: rgba(130, 110, 220, 0.12);
+      border: 1px solid rgba(180, 170, 220, 0.12);
+    }
+
+    .lucky-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .lucky-card {
+      padding: 12px 8px;
+      text-align: center;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(180, 170, 220, 0.08);
+    }
+    .lucky-label {
+      font-size: 12px;
+      color: rgba(200, 200, 220, 0.4);
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+    .lucky-value {
+      font-size: 15px;
+      font-weight: 600;
+      color: rgba(212, 197, 169, 0.85);
+      letter-spacing: 1px;
+    }
+
+    .suggest-list {
+      margin: 0;
+      padding-left: 18px;
+      line-height: 1.9;
+      color: rgba(210, 210, 225, 0.75);
+    }
+    .suggest-list li { margin-bottom: 6px; }
+
+    .evaluation-badge {
+      display: inline-block;
+      padding: 6px 20px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      background: rgba(130, 110, 220, 0.15);
+      border: 1px solid rgba(180, 170, 220, 0.2);
+      color: rgba(230, 220, 245, 0.95);
+    }
+
+    /* ====== 底部按钮 ====== */
+    .detail-foot {
+      padding: 0 36px 32px;
+    }
+
+    .back-list-btn {
+      width: 100%;
+      height: 52px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(180, 170, 220, 0.1);
+      color: #e8e0f0;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 4px;
+      cursor: pointer;
+      transition: all 0.4s;
+      outline: none;
+    }
+    .back-list-btn:hover {
+      border-color: rgba(180, 170, 240, 0.28);
+      box-shadow: 0 0 24px rgba(130, 110, 220, 0.1);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    /* ====== 入场动画 ====== */
+    .fade-in-up {
+      opacity: 0;
+      transform: translateY(24px);
+      animation: fadeInUp 0.7s ease-out forwards;
+    }
+    .fade-in-up.d1 { animation-delay: 0.15s; }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ====== 响应式 ====== */
+    @media (max-width: 900px) {
+      .page-wrapper { justify-content: flex-start; }
+      .info-grid { grid-template-columns: 1fr; }
+      .info-cell.span-2 { grid-column: span 1; }
+      .lucky-grid { grid-template-columns: 1fr; }
+      .nav-placeholder { width: 70px; }
+      .detail-time { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 星空背景 -->
+  <div class="starfield-bg"></div>
+  <canvas id="starCanvas"></canvas>
+  <div id="shootingStars"></div>
+
+  <!-- 页面容器 -->
+  <div class="page-wrapper">
+
+    <!-- 顶部导航 -->
+    <div class="top-nav fade-in-up">
+      <button class="back-btn" id="btnBack">
+        <span>←</span>
+        <span>返回列表</span>
+      </button>
+      <div class="nav-title">
+        <div class="nav-logo">
+          <svg viewBox="0 0 42 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M26 4C20 4 16 9 16 16C16 23 20 28 26 28C21 26 18 21 18 16C18 11 21 6 26 4Z"
+                  fill="rgba(220,220,240,0.85)" filter="url(#mgl)"/>
+            <path d="M8 14L9.5 19.5L14 21L9.5 22.5L8 28L6.5 22.5L2 21L6.5 19.5L8 14Z"
+                  fill="rgba(230,220,200,0.9)" filter="url(#sgl)"/>
+            <defs>
+              <filter id="mgl" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="1.5" result="b"/>
+                <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+              <filter id="sgl" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="1.2" result="b"/>
+                <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+          </svg>
+        </div>
+        <span class="nav-title-text">历史详情</span>
+      </div>
+      <div class="nav-placeholder"></div>
+    </div>
+
+    <!-- 主卡片 -->
+    <div class="main-card fade-in-up d1">
+      <!-- 详情头部 -->
+      <div class="detail-head">
+        <span class="record-tag" id="detailTag">星座分析</span>
+        <div class="detail-title" id="detailTitle"></div>
+        <div class="detail-time" id="detailTime"></div>
+      </div>
+
+      <!-- 详情内容 -->
+      <div class="detail-body">
+        <div class="section-block">
+          <div class="block-title">📋 输入信息</div>
+          <div class="info-grid" id="inputGrid"></div>
+        </div>
+
+        <div class="section-block">
+          <div class="block-title">📄 分析报告</div>
+          <div id="reportArea"></div>
+        </div>
+      </div>
+
+      <!-- 底部按钮 -->
+      <div class="detail-foot">
+        <button type="button" class="back-list-btn" id="btnBackList">返回列表</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ====== 登录守卫：无有效 token 时跳转登录页 ======
+    (function () {
+      var token = localStorage.getItem('starDreamToken');
+      var exp = localStorage.getItem('starDreamExpires');
+      if (!token || !exp || Date.now() >= Number(exp)) {
+        window.location.href = '02_登录注册原型.html';
+      }
+    })();
+
+    // ====== 读取记录（由 03 列表页写入 localStorage；无数据时展示示例） ======
+    var detail = null;
+    try { detail = JSON.parse(localStorage.getItem('starDreamDetail')); } catch (e) {}
+    if (!detail) {
+      detail = {
+        record_id: 1,
+        type: 'constellation',
+        keyword: '天秤座',
+        summary: '天秤座本周运势上升，感情线活跃',
+        created_at: '2026-08-04 21:30',
+        input: { birth_date: '1995-10-05', birth_time: '14:30', birth_place: '北京', gender: '女', emotion_status: '恋爱', occupation: '设计师', focus: '事业与感情' },
+        report: {
+          zodiac_sign: '天秤座',
+          trait: '优雅公正、善于平衡，拥有极佳的审美与社交能力。追求和谐，待人温和有礼。',
+          fortune: { career: '事业上稳步推进，合作机会增多。', love: '感情中互动甜蜜，单身者易遇良缘。', health: '健康方面，注意劳逸结合。' },
+          lucky_color: ['蓝色', '白色'],
+          lucky_number: [3, 6],
+          suggestion: '关键时刻需要果断抉择，平衡固然重要，但明确立场同样珍贵。'
+        }
+      };
+    }
+
+    var CONST_LABELS = {
+      birth_date: '出生日期', birth_time: '出生时间', birth_place: '出生地点',
+      gender: '性别', emotion_status: '情感状态', occupation: '职业身份', focus: '测算关注点'
+    };
+    var DREAM_LABELS = {
+      dream_content: '梦境内容', dream_time: '做梦时间', gender: '性别',
+      age_group: '年龄', occupation: '职业', recent_state: '近期状态', focus: '解梦关注点'
+    };
+
+    function esc(s) { return String(s == null ? '' : s); }
+
+    // ====== 渲染输入信息 ======
+    function renderInput() {
+      var labels = detail.type === 'constellation' ? CONST_LABELS : DREAM_LABELS;
+      var keys = Object.keys(labels);
+      var html = '';
+      keys.forEach(function (k, i) {
+        var spanCls = (detail.type === 'constellation' && (k === 'focus')) || (detail.type === 'dream' && (k === 'dream_content' || k === 'focus')) ? ' span-2' : '';
+        html +=
+          '<div class="info-cell' + spanCls + '">' +
+            '<div class="info-label">' + labels[k] + '</div>' +
+            '<div class="info-value">' + esc(detail.input[k]) + '</div>' +
+          '</div>';
+      });
+      document.getElementById('inputGrid').innerHTML = html;
+    }
+
+    // ====== 渲染报告 ======
+    function renderReport() {
+      var r = detail.report || {};
+      var html = '';
+
+      if (detail.type === 'constellation') {
+        html +=
+          '<div class="result-item"><div class="result-item-title">✨ 星座类型</div>' +
+            '<div class="result-item-text">' + esc(r.zodiac_sign) + '</div></div>' +
+          '<div class="result-item"><div class="result-item-title">🔮 性格特点</div>' +
+            '<div class="result-item-text">' + esc(r.trait) + '</div></div>' +
+          '<div class="result-item"><div class="result-item-title">📈 近期运势</div>' +
+            '<div class="result-item-text">' +
+              '<div class="fortune-dim"><span class="fortune-tag">事业</span>' + esc(r.fortune && r.fortune.career) + '</div>' +
+              '<div class="fortune-dim"><span class="fortune-tag">感情</span>' + esc(r.fortune && r.fortune.love) + '</div>' +
+              '<div class="fortune-dim"><span class="fortune-tag">健康</span>' + esc(r.fortune && r.fortune.health) + '</div>' +
+            '</div></div>' +
+          '<div class="result-item"><div class="result-item-title">🍀 幸运信息</div>' +
+            '<div class="lucky-grid">' +
+              '<div class="lucky-card"><div class="lucky-label">幸运色</div><div class="lucky-value">' + (r.lucky_color || []).join(' / ') + '</div></div>' +
+              '<div class="lucky-card"><div class="lucky-label">幸运数字</div><div class="lucky-value">' + (r.lucky_number || []).join(' / ') + '</div></div>' +
+            '</div></div>' +
+          '<div class="result-item"><div class="result-item-title">💡 建议和提醒</div>' +
+            '<div class="result-item-text">' + esc(r.suggestion) + '</div></div>';
+      } else {
+        var listHtml = '<ul class="suggest-list">';
+        (r.suggestions || []).forEach(function (it) { listHtml += '<li>' + esc(it) + '</li>'; });
+        listHtml += '</ul>';
+        html +=
+          '<div class="result-item"><div class="result-item-title">🌠 梦境核心寓意</div>' +
+            '<div class="result-item-text">' + esc(r.meaning) + '</div></div>' +
+          '<div class="result-item"><div class="result-item-title">🔍 多角度解读</div>' +
+            '<div class="result-item-text">' +
+              '<div class="fortune-dim"><span class="fortune-tag">事业</span>' + esc(r.interpretation && r.interpretation.career) + '</div>' +
+              '<div class="fortune-dim"><span class="fortune-tag">感情</span>' + esc(r.interpretation && r.interpretation.love) + '</div>' +
+              '<div class="fortune-dim"><span class="fortune-tag">健康</span>' + esc(r.interpretation && r.interpretation.health) + '</div>' +
+            '</div></div>' +
+          '<div class="result-item"><div class="result-item-title">💡 现实生活建议</div>' +
+            '<div class="result-item-text">' + listHtml + '</div></div>' +
+          '<div class="result-item"><div class="result-item-title">⭐ 整体评价</div>' +
+            '<div class="evaluation-badge">' + esc(r.evaluation) + '</div></div>';
+      }
+      document.getElementById('reportArea').innerHTML = html;
+    }
+
+    // ====== 初始化 ======
+    (function () {
+      var tag = document.getElementById('detailTag');
+      tag.textContent = detail.type === 'constellation' ? '星座分析' : '周公解梦';
+      tag.classList.toggle('tag-dream', detail.type === 'dream');
+      document.getElementById('detailTitle').textContent = '【' + detail.keyword + '】' + detail.summary;
+      document.getElementById('detailTime').textContent = detail.created_at;
+      renderInput();
+      renderReport();
+    })();
+
+    // ====== 星空粒子 ======
+    (function () {
+      var canvas = document.getElementById('starCanvas');
+      var ctx = canvas.getContext('2d');
+      var stars = [];
+      var N = 120;
+      function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+      function mk() {
+        return {
+          x: Math.random() * canvas.width, y: Math.random() * canvas.height,
+          r: Math.random() * 1.5 + 0.3, a: Math.random() * 0.8 + 0.2,
+          ds: (Math.random() - 0.5) * 0.008, mn: 0.1, mx: 1, ph: Math.random() * Math.PI * 2
+        };
+      }
+      function init() { resize(); stars = []; for (var i = 0; i < N; i++) stars.push(mk()); }
+      function draw(t) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (var i = 0; i < stars.length; i++) {
+          var s = stars[i];
+          s.a += s.ds;
+          if (s.a <= s.mn || s.a >= s.mx) s.ds *= -1;
+          var tw = 0.5 + 0.5 * Math.sin(t * 0.001 + s.ph);
+          var ca = s.a * (0.6 + 0.4 * tw);
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(220,220,255,' + ca + ')';
+          ctx.fill();
+          if (s.r > 1.2) {
+            ctx.save(); ctx.globalAlpha = ca * 0.3;
+            ctx.strokeStyle = 'rgba(200,200,255,0.5)'; ctx.lineWidth = 0.5;
+            ctx.beginPath();
+            ctx.moveTo(s.x - s.r * 3, s.y); ctx.lineTo(s.x + s.r * 3, s.y);
+            ctx.moveTo(s.x, s.y - s.r * 3); ctx.lineTo(s.x, s.y + s.r * 3);
+            ctx.stroke(); ctx.restore();
+          }
+        }
+        requestAnimationFrame(draw);
+      }
+      window.addEventListener('resize', function () {
+        resize();
+        for (var i = 0; i < stars.length; i++) {
+          if (stars[i].x > canvas.width) stars[i].x = Math.random() * canvas.width;
+          if (stars[i].y > canvas.height) stars[i].y = Math.random() * canvas.height;
+        }
+      });
+      init(); requestAnimationFrame(draw);
+    })();
+
+    // ====== 流星 ======
+    (function () {
+      var box = document.getElementById('shootingStars');
+      function go() {
+        var d = document.createElement('div');
+        d.className = 'shooting-star';
+        d.style.top = Math.random() * 40 + '%';
+        d.style.left = Math.random() * 60 + '%';
+        d.style.transform = 'rotate(' + (30 + Math.random() * 20) + 'deg)';
+        box.appendChild(d);
+        setTimeout(function () { d.remove(); }, 1500);
+      }
+      setInterval(function () { if (Math.random() < 0.4) go(); }, 4000);
+    })();
+
+    // ====== 返回列表 / 返回主页 ======
+    document.getElementById('btnBack').addEventListener('click', function () { window.location.href = '03_历史记录原型.html'; });
+    document.getElementById('btnBackList').addEventListener('click', function () { window.location.href = '03_历史记录原型.html'; });
+  </script>
+</body>
+</html>

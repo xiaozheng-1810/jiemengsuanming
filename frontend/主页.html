@@ -1,0 +1,725 @@
+<!-- 文件名: frontend/主页.html -->
+<!--
+  星梦智能助手 - 主页面
+  基于 原型图/01_主页原型.html 开发，UI 与样式保持不变
+  接入真实接口：
+    GET  /api/user      获取当前用户信息（校验会话 + 刷新用户名）
+    POST /api/logout    退出登录（使服务端会话失效）
+  约定：token 存 localStorage（starDreamToken / starDreamExpires / starDreamUsername）
+       未登录或会话过期 → 清除本地登录态并跳转登录注册页
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>星梦智能助手 - 主页</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* ====== 全局重置 ====== */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      font-family: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', sans-serif;
+      overflow: hidden;
+      background: #050816;
+    }
+
+    /* ====== 星空背景 ====== */
+    .starfield-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background: url('../背景图片/背景图片.png') center center / cover no-repeat;
+    }
+
+    /* ====== 星光粒子 ====== */
+    #starCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* ====== 流星 ====== */
+    .shooting-star {
+      position: fixed;
+      width: 80px;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.8), transparent);
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0;
+      animation: shoot 1.5s ease-out forwards;
+    }
+    @keyframes shoot {
+      0%   { opacity: 0; transform: translateX(0) translateY(0); }
+      10%  { opacity: 1; }
+      100% { opacity: 0; transform: translateX(300px) translateY(200px); }
+    }
+
+    /* ====== 页面容器 ====== */
+    .page-wrapper {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ====== 主卡片（参考图同款风格） ====== */
+    .main-card {
+      position: relative;
+      width: 720px;
+      min-height: 420px;
+      border-radius: 22px;
+      background: rgba(12, 16, 42, 0.25);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(200, 195, 170, 0.15);
+      box-shadow:
+        0 0 40px rgba(100, 90, 180, 0.04),
+        inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      overflow: hidden;
+    }
+
+    /* 卡片顶部金色细光边 */
+    .main-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 5%;
+      right: 5%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(212, 197, 169, 0.25), transparent);
+      z-index: 1;
+    }
+
+    /* 卡片内部分隔线 */
+    .card-divider {
+      position: absolute;
+      top: 15%;
+      bottom: 15%;
+      left: 42%;
+      width: 1px;
+      background: linear-gradient(180deg, transparent, rgba(180, 180, 220, 0.08), transparent);
+    }
+
+    /* ====== 左侧品牌区 ====== */
+    .brand-section {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 42%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 32px;
+    }
+
+    .brand-logo {
+      width: 64px;
+      height: 64px;
+      margin-bottom: 24px;
+      filter: drop-shadow(0 0 12px rgba(200, 200, 255, 0.4));
+    }
+
+    .brand-title {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 5px;
+      background: linear-gradient(135deg, #ffffff 0%, #e0d8f0 40%, #d4c5a9 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .brand-subtitle {
+      font-size: 13px;
+      color: rgba(200, 200, 220, 0.45);
+      letter-spacing: 3px;
+      text-align: center;
+    }
+
+    /* ====== 右侧功能区 ====== */
+    .feature-section {
+      position: absolute;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      left: 42%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 36px 36px 32px;
+      gap: 16px;
+    }
+
+    /* ====== 顶部用户栏 ====== */
+    .user-bar {
+      position: absolute;
+      top: 0;
+      left: 42%;
+      right: 0;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 16px 28px;
+      gap: 12px;
+    }
+
+    .user-info {
+      font-size: 13px;
+      color: rgba(200, 200, 220, 0.55);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      letter-spacing: 1px;
+    }
+
+    .logout-btn {
+      font-size: 12px;
+      color: rgba(200, 200, 220, 0.4);
+      letter-spacing: 1px;
+      cursor: pointer;
+      padding: 4px 12px;
+      border-radius: 6px;
+      border: 1px solid rgba(180, 180, 220, 0.1);
+      background: rgba(255, 255, 255, 0.02);
+      transition: all 0.3s;
+      outline: none;
+    }
+
+    .logout-btn:hover {
+      color: rgba(220, 130, 130, 0.9);
+      border-color: rgba(220, 100, 100, 0.2);
+      background: rgba(220, 100, 100, 0.05);
+    }
+
+    /* ====== 功能按钮 ====== */
+    .feature-card {
+      position: relative;
+      width: 100%;
+      height: 80px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(180, 170, 220, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      overflow: hidden;
+    }
+
+    .feature-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 14px;
+      background: radial-gradient(ellipse at center, rgba(160, 150, 220, 0.05) 0%, transparent 70%);
+      pointer-events: none;
+      transition: all 0.4s;
+    }
+
+    .feature-card::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 15%;
+      right: 15%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(212, 197, 169, 0.25), transparent);
+      pointer-events: none;
+      transition: all 0.4s;
+    }
+
+    .feature-card:hover {
+      transform: scale(1.02);
+      border-color: rgba(200, 190, 240, 0.25);
+      box-shadow: 0 0 30px rgba(140, 120, 220, 0.08), inset 0 0 20px rgba(140, 120, 220, 0.02);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .feature-card:hover::before {
+      background: radial-gradient(ellipse at center, rgba(180, 170, 240, 0.08) 0%, transparent 70%);
+    }
+
+    .feature-card:hover::after {
+      background: linear-gradient(90deg, transparent, rgba(212, 197, 169, 0.45), transparent);
+      left: 8%;
+      right: 8%;
+    }
+
+    .feature-card:active { transform: scale(0.99); }
+
+    .feature-text {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 4px;
+      color: #e8e0f0;
+      text-shadow: 0 0 16px rgba(180, 170, 220, 0.15);
+    }
+
+    .feature-emoji {
+      font-size: 24px;
+      margin-right: 10px;
+      filter: drop-shadow(0 0 6px rgba(200, 190, 255, 0.3));
+    }
+
+    /* ====== 底部链接 ====== */
+    .history-link {
+      font-size: 13px;
+      color: rgba(212, 197, 169, 0.55);
+      letter-spacing: 2px;
+      cursor: pointer;
+      transition: all 0.3s;
+      position: relative;
+      padding-bottom: 2px;
+      text-align: center;
+      margin-top: 4px;
+    }
+
+    .history-link::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(212, 197, 169, 0.4), transparent);
+      transform: scaleX(0);
+      transition: transform 0.3s;
+    }
+
+    .history-link:hover { color: rgba(212, 197, 169, 0.9); }
+    .history-link:hover::after { transform: scaleX(1); }
+
+    /* ====== 底部标语 ====== */
+    .bottom-tagline {
+      margin-top: 28px;
+      font-size: 15px;
+      color: rgba(220, 220, 240, 0.5);
+      letter-spacing: 4px;
+      text-align: center;
+    }
+
+    /* ====== 入场动画 ====== */
+    .fade-in-up {
+      opacity: 0;
+      transform: translateY(24px);
+      animation: fadeInUp 0.8s ease-out forwards;
+    }
+    .fade-in-up.d1 { animation-delay: 0.1s; }
+    .fade-in-up.d2 { animation-delay: 0.25s; }
+    .fade-in-up.d3 { animation-delay: 0.4s; }
+    .fade-in-up.d4 { animation-delay: 0.55s; }
+    .fade-in-up.d5 { animation-delay: 0.7s; }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ====== 弹窗 ====== */
+    .toast-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .toast-overlay.show { pointer-events: auto; opacity: 1; }
+    .toast-overlay .toast-bg {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.3);
+      backdrop-filter: blur(4px);
+    }
+    .toast-box {
+      position: relative;
+      background: rgba(20, 25, 60, 0.55);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(180, 170, 220, 0.12);
+      border-radius: 16px;
+      padding: 28px 40px;
+      text-align: center;
+      box-shadow: 0 0 60px rgba(100, 90, 180, 0.08);
+      transform: scale(0.9);
+      transition: transform 0.3s;
+      min-width: 280px;
+    }
+    .toast-overlay.show .toast-box { transform: scale(1); }
+    .toast-message {
+      font-size: 16px;
+      color: #e8e0f0;
+      letter-spacing: 1px;
+      margin-bottom: 20px;
+    }
+    .toast-btn {
+      display: inline-block;
+      padding: 8px 32px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(120, 100, 200, 0.4), rgba(100, 80, 180, 0.3));
+      border: 1px solid rgba(180, 170, 220, 0.2);
+      color: #e0d8f0;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.3s;
+      letter-spacing: 1px;
+    }
+    .toast-btn:hover {
+      background: linear-gradient(135deg, rgba(140, 120, 220, 0.5), rgba(120, 100, 200, 0.4));
+      border-color: rgba(200, 190, 240, 0.3);
+    }
+
+    /* ====== 响应式 ====== */
+    @media (max-width: 800px) {
+      .main-card {
+        width: 94vw;
+        min-height: auto;
+        padding-bottom: 28px;
+      }
+      .brand-section {
+        position: relative;
+        width: 100%;
+        padding: 32px 24px 20px;
+      }
+      .card-divider { display: none; }
+      .feature-section {
+        position: relative;
+        left: 0;
+        width: 100%;
+        padding: 12px 24px 24px;
+      }
+      .user-bar {
+        position: relative;
+        left: 0;
+        width: 100%;
+        justify-content: center;
+        padding: 12px 24px 0;
+      }
+      .brand-title { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 星空背景 -->
+  <div class="starfield-bg"></div>
+  <canvas id="starCanvas"></canvas>
+  <div id="shootingStars"></div>
+
+  <!-- 页面容器 -->
+  <div class="page-wrapper">
+
+    <!-- 主卡片 -->
+    <div class="main-card fade-in-up">
+
+      <!-- 左侧品牌区 -->
+      <div class="brand-section fade-in-up d1">
+        <div class="brand-logo">
+          <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- 新月 -->
+            <path d="M38 6C28 6 22 14 22 26C22 38 28 46 38 46C30 42 26 34 26 26C26 18 30 10 38 6Z"
+                  fill="rgba(220, 220, 240, 0.85)" filter="url(#mg)"/>
+            <!-- 五角星 -->
+            <path d="M14 20L16.5 28L24 30.5L16.5 33L14 41L11.5 33L4 30.5L11.5 28L14 20Z"
+                  fill="rgba(230, 220, 200, 0.9)" filter="url(#sg)"/>
+            <defs>
+              <filter id="mg" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="2.5" result="b"/>
+                <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+              <filter id="sg" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="2" result="b"/>
+                <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+          </svg>
+        </div>
+        <h1 class="brand-title">星梦智能助手</h1>
+        <p class="brand-subtitle">梦境与星座的智能解读</p>
+      </div>
+
+      <!-- 卡片分隔线 -->
+      <div class="card-divider"></div>
+
+      <!-- 右上角用户信息 -->
+      <div class="user-bar fade-in-up d2">
+        <div class="user-info">
+          <span>👤</span>
+          <span>欢迎，</span>
+          <span id="userName">星梦探索者</span>
+        </div>
+        <button class="logout-btn" id="btnLogout">退出登录</button>
+      </div>
+
+      <!-- 右侧功能区 -->
+      <div class="feature-section">
+        <!-- 按钮 1 -->
+        <div class="feature-card fade-in-up d3" id="btnConstellation" role="button" tabindex="0">
+          <span class="feature-emoji">✨</span>
+          <span class="feature-text">星座星盘分析</span>
+        </div>
+        <!-- 按钮 2 -->
+        <div class="feature-card fade-in-up d4" id="btnDream" role="button" tabindex="0">
+          <span class="feature-emoji">🌙</span>
+          <span class="feature-text">周公解梦</span>
+        </div>
+        <!-- 历史记录 -->
+        <div class="fade-in-up d5" style="text-align:center;">
+          <span class="history-link" id="btnHistory">查看历史记录</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部标语 -->
+    <div class="bottom-tagline fade-in-up d5">进入 AI 梦境分析与星座探索</div>
+  </div>
+
+  <!-- 弹窗 -->
+  <div class="toast-overlay" id="toastOverlay">
+    <div class="toast-bg" id="toastBg"></div>
+    <div class="toast-box">
+      <div class="toast-message" id="toastMessage"></div>
+      <div class="toast-btn" id="toastBtn">好的</div>
+    </div>
+  </div>
+
+  <script>
+    'use strict';
+
+    // ====== 后端接口地址 ======
+    const API_BASE = 'http://localhost:8000';
+
+    // ====== 认证信息存储 Key（与全站约定一致） ======
+    const TOKEN_KEY = 'starDreamToken';
+    const EXPIRES_KEY = 'starDreamExpires';
+    const USERNAME_KEY = 'starDreamUsername';
+    const REMEMBER_USER_KEY = 'starDreamRememberUser';
+
+    // ====== 跳转目标（frontend/ 下各页面） ======
+    const PAGE_LOGIN = '登录注册.html';
+    const PAGE_CONSTELLATION = '星座分析.html';
+    const PAGE_DREAM = '周公解梦.html';
+    const PAGE_HISTORY = '历史记录.html';
+
+    // ====== 星光粒子 ======
+    (function () {
+      const canvas = document.getElementById('starCanvas');
+      const ctx = canvas.getContext('2d');
+      let stars = [];
+      const N = 120;
+
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      function mk() {
+        return {
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: Math.random() * 1.5 + 0.3,
+          a: Math.random() * 0.8 + 0.2,
+          ds: (Math.random() - 0.5) * 0.008,
+          mn: 0.1, mx: 1,
+          ph: Math.random() * Math.PI * 2
+        };
+      }
+      function init() { resize(); stars = []; for (let i = 0; i < N; i++) stars.push(mk()); }
+      function draw(t) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          s.a += s.ds;
+          if (s.a <= s.mn || s.a >= s.mx) s.ds *= -1;
+          const tw = 0.5 + 0.5 * Math.sin(t * 0.001 + s.ph);
+          const ca = s.a * (0.6 + 0.4 * tw);
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(220,220,255,' + ca + ')';
+          ctx.fill();
+          if (s.r > 1.2) {
+            ctx.save();
+            ctx.globalAlpha = ca * 0.3;
+            ctx.strokeStyle = 'rgba(200,200,255,0.5)';
+            ctx.lineWidth = 0.5;
+            ctx.beginPath();
+            ctx.moveTo(s.x - s.r * 3, s.y);
+            ctx.lineTo(s.x + s.r * 3, s.y);
+            ctx.moveTo(s.x, s.y - s.r * 3);
+            ctx.lineTo(s.x, s.y + s.r * 3);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+        requestAnimationFrame(draw);
+      }
+      window.addEventListener('resize', function () {
+        resize();
+        for (let i = 0; i < stars.length; i++) {
+          if (stars[i].x > canvas.width) stars[i].x = Math.random() * canvas.width;
+          if (stars[i].y > canvas.height) stars[i].y = Math.random() * canvas.height;
+        }
+      });
+      init();
+      requestAnimationFrame(draw);
+    })();
+
+    // ====== 流星 ======
+    (function () {
+      const box = document.getElementById('shootingStars');
+      function go() {
+        const d = document.createElement('div');
+        d.className = 'shooting-star';
+        d.style.top = Math.random() * 40 + '%';
+        d.style.left = Math.random() * 60 + '%';
+        d.style.transform = 'rotate(' + (30 + Math.random() * 20) + 'deg)';
+        box.appendChild(d);
+        setTimeout(function () { d.remove(); }, 1500);
+      }
+      setInterval(function () { if (Math.random() < 0.4) go(); }, 4000);
+    })();
+
+    // ====== 登录态管理 ======
+    function getToken() { return localStorage.getItem(TOKEN_KEY); }
+    function clearSession() {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(EXPIRES_KEY);
+      localStorage.removeItem(USERNAME_KEY);
+      localStorage.removeItem(REMEMBER_USER_KEY);
+    }
+    // 跳转登录页（可选提示文案：未登录提示"请先登录"，会话过期提示"登录已过期，请重新登录"）
+    function goLogin(message) {
+      clearSession();
+      if (message) {
+        showToast(message);
+        setTimeout(function () { window.location.href = PAGE_LOGIN; }, 1200);
+      } else {
+        window.location.href = PAGE_LOGIN;
+      }
+    }
+
+    // ====== 弹窗 ======
+    function showToast(msg) {
+      document.getElementById('toastMessage').textContent = msg;
+      document.getElementById('toastOverlay').classList.add('show');
+    }
+    function hideToast() {
+      document.getElementById('toastOverlay').classList.remove('show');
+    }
+    document.getElementById('toastBtn').onclick = hideToast;
+    document.getElementById('toastBg').onclick = hideToast;
+
+    // ====== 接口封装（默认携带 Authorization: Bearer token） ======
+    class ApiError extends Error {
+      constructor(message, code) { super(message); this.code = code; }
+    }
+
+    async function apiRequest(path, options = {}) {
+      const headers = { 'Content-Type': 'application/json' };
+      const token = getToken();
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+
+      let resp;
+      try {
+        resp = await fetch(API_BASE + path, { headers: headers, ...options });
+      } catch (e) {
+        throw new ApiError('网络连接异常，请稍后重试', -1);
+      }
+      let body = null;
+      try { body = await resp.json(); } catch (e) { /* 非 JSON 响应 */ }
+      if (!resp.ok || !body || body.code !== 0) {
+        throw new ApiError((body && body.message) ? body.message : '服务异常，请稍后重试', body ? body.code : -1);
+      }
+      return body.data;
+    }
+
+    // ====== 登录守卫 + 用户名 ======
+    (function () {
+      const token = getToken();
+      const exp = localStorage.getItem(EXPIRES_KEY);
+      // 本地校验：无 token 或已过期 → 跳转登录页
+      if (!token || !exp || Date.now() >= Number(exp)) {
+        goLogin('请先登录'); // 未登录/本地会话已过期 → 提示并跳转登录页
+        return;
+      }
+      // 优先用本地用户名立即渲染
+      const localName = localStorage.getItem(USERNAME_KEY);
+      if (localName && localName.trim()) {
+        document.getElementById('userName').textContent = localName.trim();
+      }
+      // 异步调用 GET /api/user：刷新用户名并校验服务端会话是否仍有效
+      apiRequest('/api/user').then(function (data) {
+        if (data && data.username) {
+          document.getElementById('userName').textContent = data.username;
+          localStorage.setItem(USERNAME_KEY, data.username);
+        }
+      }).catch(function (err) {
+        if (err.code === 40101) {
+          goLogin('登录已过期，请重新登录'); // 服务端会话已失效 → 清除本地登录态并跳转登录页
+        } else {
+          showToast('加载失败，请稍后重试'); // 网络异常：保留本地登录态，留在本页可重试
+        }
+      });
+    })();
+
+    // ====== 功能按钮跳转 ======
+    document.getElementById('btnConstellation').onclick = function () {
+      window.location.href = PAGE_CONSTELLATION;
+    };
+    document.getElementById('btnDream').onclick = function () {
+      window.location.href = PAGE_DREAM;
+    };
+    document.getElementById('btnHistory').onclick = function () {
+      window.location.href = PAGE_HISTORY;
+    };
+
+    // 键盘可访问性
+    ['btnConstellation', 'btnDream', 'btnHistory'].forEach(function (id) {
+      document.getElementById(id).addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.click(); }
+      });
+    });
+
+    // ====== 退出登录：POST /api/logout ======
+    // 需求约定：
+    //   - 会话过期（40101）仍可正常退出：清除本地登录态，跳转登录页
+    //   - 退出请求失败（网络异常）：提示"退出失败，请稍后重试"，本地登录态保留，可再次尝试
+    document.getElementById('btnLogout').onclick = function () {
+      if (!window.confirm('确定退出登录吗？')) return;
+
+      apiRequest('/api/logout', { method: 'POST' })
+        .then(function () {
+          // 服务端会话已失效 → 清除本地登录态，跳转登录页
+          clearSession();
+          showToast('已退出登录，即将跳转...');
+          setTimeout(function () { window.location.href = PAGE_LOGIN; }, 800);
+        })
+        .catch(function (err) {
+          if (err.code === 40101) {
+            // 会话已过期：仍视为正常退出
+            clearSession();
+            showToast('已退出登录，即将跳转...');
+            setTimeout(function () { window.location.href = PAGE_LOGIN; }, 800);
+          } else {
+            // 网络/服务异常：保留登录态，提示重试
+            showToast('退出失败，请稍后重试');
+          }
+        });
+    };
+  </script>
+</body>
+</html>

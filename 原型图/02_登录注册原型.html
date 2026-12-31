@@ -1,0 +1,899 @@
+<!-- 文件名: 原型图/02_登录注册原型.html -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>星梦智能助手 - 登录/注册</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* ====== 全局重置 ====== */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      font-family: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', sans-serif;
+      overflow: hidden;
+      background: #050816;
+    }
+
+    /* ====== 星空背景 ====== */
+    .starfield-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background: url('../背景图片/背景图片.png') center center / cover no-repeat;
+    }
+
+    /* ====== 星光粒子 ====== */
+    #starCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* ====== 流星 ====== */
+    .shooting-star {
+      position: fixed;
+      width: 80px;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.8), transparent);
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0;
+      animation: shoot 1.5s ease-out forwards;
+    }
+    @keyframes shoot {
+      0%   { opacity: 0; transform: translateX(0) translateY(0); }
+      10%  { opacity: 1; }
+      100% { opacity: 0; transform: translateX(300px) translateY(200px); }
+    }
+
+    /* ====== 页面容器 ====== */
+    .page-wrapper {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ====== 主卡片 ====== */
+    .main-card {
+      position: relative;
+      width: 720px;
+      min-height: 440px;
+      border-radius: 22px;
+      background: rgba(12, 16, 42, 0.25);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(200, 195, 170, 0.15);
+      box-shadow:
+        0 0 40px rgba(100, 90, 180, 0.04),
+        inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      overflow: hidden;
+    }
+
+    .main-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 5%;
+      right: 5%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(212, 197, 169, 0.25), transparent);
+      z-index: 1;
+    }
+
+    .card-divider {
+      position: absolute;
+      top: 12%;
+      bottom: 8%;
+      left: 42%;
+      width: 1px;
+      background: linear-gradient(180deg, transparent, rgba(180, 180, 220, 0.08), transparent);
+    }
+
+    /* ====== 左侧品牌区 ====== */
+    .brand-section {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 42%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 32px;
+    }
+
+    .brand-logo {
+      width: 64px;
+      height: 64px;
+      margin-bottom: 24px;
+      filter: drop-shadow(0 0 12px rgba(200, 200, 255, 0.4));
+    }
+
+    .brand-title {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 5px;
+      background: linear-gradient(135deg, #ffffff 0%, #e0d8f0 40%, #d4c5a9 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .brand-subtitle {
+      font-size: 13px;
+      color: rgba(200, 200, 220, 0.45);
+      letter-spacing: 3px;
+      text-align: center;
+    }
+
+    /* ====== 右侧表单区 ====== */
+    .form-section {
+      position: absolute;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      left: 42%;
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+    }
+
+    /* ====== 选项卡 ====== */
+    .tabs-wrapper {
+      display: flex;
+      position: relative;
+      padding: 0 28px;
+      border-bottom: 1px solid rgba(180, 180, 220, 0.06);
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 16px 0;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      color: rgba(200, 200, 220, 0.4);
+      cursor: pointer;
+      transition: color 0.35s;
+      user-select: none;
+      background: transparent;
+      border: none;
+      outline: none;
+    }
+
+    .tab-btn:hover { color: rgba(220, 220, 240, 0.65); }
+    .tab-btn.active { color: #e8e0f0; }
+
+    .tab-indicator {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 2px;
+      width: 50%;
+      background: linear-gradient(90deg, #7b6fd4, #a78bfa);
+      box-shadow: 0 0 10px rgba(120, 110, 220, 0.4);
+      transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    }
+    .tab-indicator.right { transform: translateX(100%); }
+
+    /* ====== 表单面板 ====== */
+    .form-panel {
+      flex: 1;
+      padding: 22px 28px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      position: relative;
+    }
+
+    .form-panel.hidden-panel { display: none; }
+    .form-panel.fade-in { animation: panelFadeIn 0.35s ease-out; }
+
+    @keyframes panelFadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ====== 输入框 ====== */
+    .input-group {
+      margin-bottom: 14px;
+      position: relative;
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      color: #fff;
+      font-size: 13px;
+      letter-spacing: 1px;
+      outline: none;
+      transition: all 0.3s;
+    }
+
+    .input-field::placeholder { color: rgba(200, 200, 220, 0.25); }
+
+    .input-field:focus {
+      border-color: rgba(130, 120, 220, 0.35);
+      background: rgba(255, 255, 255, 0.04);
+      box-shadow: 0 0 12px rgba(120, 110, 220, 0.06);
+    }
+
+    .input-field.error {
+      border-color: rgba(220, 80, 80, 0.45);
+      box-shadow: 0 0 10px rgba(220, 80, 80, 0.06);
+    }
+
+    .error-text {
+      position: absolute;
+      bottom: -16px;
+      left: 4px;
+      font-size: 11px;
+      color: rgba(220, 100, 100, 0.8);
+      letter-spacing: 0.5px;
+      opacity: 0;
+      transform: translateY(-3px);
+      transition: all 0.25s;
+    }
+    .error-text.show { opacity: 1; transform: translateY(0); }
+
+    /* ====== 记住我 ====== */
+    .form-options {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      margin-top: 2px;
+    }
+
+    .remember-me {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .remember-me input[type="checkbox"] {
+      display: none;
+    }
+
+    .checkmark {
+      width: 15px;
+      height: 15px;
+      border-radius: 4px;
+      border: 1px solid rgba(180, 180, 220, 0.15);
+      background: rgba(255, 255, 255, 0.02);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.25s;
+      flex-shrink: 0;
+    }
+
+    .checkmark svg {
+      width: 10px;
+      height: 10px;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .remember-me input:checked + .checkmark {
+      background: rgba(120, 100, 220, 0.25);
+      border-color: rgba(140, 120, 240, 0.4);
+    }
+
+    .remember-me input:checked + .checkmark svg {
+      opacity: 1;
+    }
+
+    .remember-label {
+      font-size: 12px;
+      color: rgba(200, 200, 220, 0.5);
+      letter-spacing: 1px;
+    }
+
+    /* ====== 提交按钮（主页同款毛玻璃风格） ====== */
+    .submit-btn {
+      position: relative;
+      width: 100%;
+      height: 52px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(180, 170, 220, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      overflow: hidden;
+      outline: none;
+    }
+
+    .submit-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 14px;
+      background: radial-gradient(ellipse at center, rgba(120, 100, 220, 0.06) 0%, transparent 70%);
+      pointer-events: none;
+      transition: all 0.4s;
+    }
+
+    .submit-btn::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 15%;
+      right: 15%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(140, 130, 220, 0.3), transparent);
+      pointer-events: none;
+      transition: all 0.4s;
+    }
+
+    .submit-btn:hover:not(:disabled) {
+      transform: scale(1.01);
+      border-color: rgba(180, 170, 240, 0.22);
+      box-shadow: 0 0 24px rgba(130, 110, 220, 0.08), inset 0 0 14px rgba(130, 110, 220, 0.03);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .submit-btn:hover:not(:disabled)::before {
+      background: radial-gradient(ellipse at center, rgba(140, 120, 240, 0.1) 0%, transparent 70%);
+    }
+
+    .submit-btn:hover:not(:disabled)::after {
+      background: linear-gradient(90deg, transparent, rgba(160, 150, 240, 0.5), transparent);
+      left: 8%;
+      right: 8%;
+    }
+
+    .submit-btn:active:not(:disabled) { transform: scale(0.99); }
+
+    .submit-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .submit-btn.loading { pointer-events: none; }
+
+    .btn-spinner {
+      display: none;
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin-right: 8px;
+    }
+
+    .submit-btn.loading .btn-spinner { display: block; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .btn-label {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 4px;
+      color: #e8e0f0;
+      text-shadow: 0 0 14px rgba(180, 170, 220, 0.15);
+    }
+
+    /* ====== 辅助链接 ====== */
+    .aux-link {
+      text-align: center;
+      margin-top: 16px;
+      font-size: 12px;
+      color: rgba(200, 200, 220, 0.4);
+      letter-spacing: 1px;
+    }
+
+    .aux-link a {
+      color: rgba(180, 170, 230, 0.7);
+      text-decoration: none;
+      transition: color 0.3s;
+      cursor: pointer;
+    }
+
+    .aux-link a:hover {
+      color: rgba(200, 190, 250, 1);
+      text-decoration: underline;
+    }
+
+    /* ====== 底部标语 ====== */
+    .bottom-tagline {
+      margin-top: 28px;
+      font-size: 15px;
+      color: rgba(220, 220, 240, 0.5);
+      letter-spacing: 4px;
+      text-align: center;
+    }
+
+    /* ====== 入场动画 ====== */
+    .fade-in-up {
+      opacity: 0;
+      transform: translateY(24px);
+      animation: fadeInUp 0.8s ease-out forwards;
+    }
+    .fade-in-up.d1 { animation-delay: 0.1s; }
+    .fade-in-up.d2 { animation-delay: 0.25s; }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ====== 弹窗 ====== */
+    .toast-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .toast-overlay.show { pointer-events: auto; opacity: 1; }
+    .toast-overlay .toast-bg {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.3);
+      backdrop-filter: blur(4px);
+    }
+    .toast-box {
+      position: relative;
+      background: rgba(20, 25, 60, 0.55);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(180, 170, 220, 0.12);
+      border-radius: 16px;
+      padding: 28px 40px;
+      text-align: center;
+      box-shadow: 0 0 60px rgba(100, 90, 180, 0.08);
+      transform: scale(0.9);
+      transition: transform 0.3s;
+      min-width: 280px;
+    }
+    .toast-overlay.show .toast-box { transform: scale(1); }
+    .toast-icon { font-size: 36px; margin-bottom: 12px; }
+    .toast-message {
+      font-size: 16px;
+      color: #e8e0f0;
+      letter-spacing: 1px;
+      margin-bottom: 20px;
+    }
+    .toast-btn {
+      display: inline-block;
+      padding: 8px 32px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(120, 100, 200, 0.4), rgba(100, 80, 180, 0.3));
+      border: 1px solid rgba(180, 170, 220, 0.2);
+      color: #e0d8f0;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.3s;
+      letter-spacing: 1px;
+    }
+    .toast-btn:hover {
+      background: linear-gradient(135deg, rgba(140, 120, 220, 0.5), rgba(120, 100, 200, 0.4));
+      border-color: rgba(200, 190, 240, 0.3);
+    }
+
+    /* ====== 响应式 ====== */
+    @media (max-width: 800px) {
+      .main-card { width: 94vw; min-height: auto; }
+      .brand-section {
+        position: relative;
+        width: 100%;
+        padding: 28px 24px 16px;
+      }
+      .card-divider { display: none; }
+      .form-section {
+        position: relative;
+        left: 0;
+        width: 100%;
+      }
+      .brand-title { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 星空背景 -->
+  <div class="starfield-bg"></div>
+  <canvas id="starCanvas"></canvas>
+  <div id="shootingStars"></div>
+
+  <!-- 页面容器 -->
+  <div class="page-wrapper">
+
+    <!-- 主卡片 -->
+    <div class="main-card fade-in-up">
+
+      <!-- 左侧品牌区 -->
+      <div class="brand-section fade-in-up d1">
+        <div class="brand-logo">
+          <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M38 6C28 6 22 14 22 26C22 38 28 46 38 46C30 42 26 34 26 26C26 18 30 10 38 6Z"
+                  fill="rgba(220,220,240,0.85)" filter="url(#mg)"/>
+            <path d="M14 20L16.5 28L24 30.5L16.5 33L14 41L11.5 33L4 30.5L11.5 28L14 20Z"
+                  fill="rgba(230,220,200,0.9)" filter="url(#sg)"/>
+            <defs>
+              <filter id="mg" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="2.5" result="b"/>
+                <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+              <filter id="sg" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="2" result="b"/>
+                <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+          </svg>
+        </div>
+        <h1 class="brand-title">星梦智能助手</h1>
+        <p class="brand-subtitle">登录 / 注册</p>
+      </div>
+
+      <!-- 分隔线 -->
+      <div class="card-divider"></div>
+
+      <!-- 右侧表单区 -->
+      <div class="form-section fade-in-up d2">
+
+        <!-- 选项卡 -->
+        <div class="tabs-wrapper">
+          <button class="tab-btn active" data-tab="login">账号登录</button>
+          <button class="tab-btn" data-tab="register">注册新账号</button>
+          <div class="tab-indicator" id="tabIndicator"></div>
+        </div>
+
+        <!-- 登录表单 -->
+        <div class="form-panel" id="loginPanel">
+          <form id="loginForm" novalidate>
+          <div class="input-group">
+            <input class="input-field" type="text" id="loginUser" name="account" placeholder="用户名/邮箱" autocomplete="username">
+            <div class="error-text" id="loginUserErr">请输入用户名</div>
+          </div>
+          <div class="input-group">
+            <input class="input-field" type="password" id="loginPass" name="password" placeholder="密码" autocomplete="current-password">
+            <div class="error-text" id="loginPassErr">请输入密码</div>
+          </div>
+
+          <!-- 记住我 -->
+          <div class="form-options">
+            <label class="remember-me">
+              <input type="checkbox" id="rememberMe" name="remember">
+              <span class="checkmark">
+                <svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6L5 8.5L9.5 3.5" stroke="#c4b5fd" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <span class="remember-label">记住我</span>
+            </label>
+          </div>
+
+          <!-- 登录按钮（主页同款毛玻璃风格） -->
+          <button type="button" class="submit-btn" id="loginBtn">
+            <span class="btn-spinner"></span>
+            <span class="btn-label">登录</span>
+          </button>
+
+          <div class="aux-link">
+            没有账号？<a id="goRegister">去注册</a>
+          </div>
+          </form>
+        </div>
+
+        <!-- 注册表单 -->
+        <div class="form-panel hidden-panel" id="registerPanel">
+          <form id="registerForm" novalidate>
+          <div class="input-group">
+            <input class="input-field" type="text" id="regUser" name="username" placeholder="用户名（3~20 字符）" autocomplete="username">
+            <div class="error-text" id="regUserErr">用户名格式不正确（3~20 字符，中文/字母/数字/下划线）</div>
+          </div>
+          <div class="input-group">
+            <input class="input-field" type="email" id="regEmail" name="email" placeholder="邮箱" autocomplete="email">
+            <div class="error-text" id="regEmailErr">请输入有效的邮箱地址</div>
+          </div>
+          <div class="input-group">
+            <input class="input-field" type="password" id="regPass" name="password" placeholder="密码（6~20 字符）" autocomplete="new-password">
+            <div class="error-text" id="regPassErr">密码长度需为 6~20 个字符</div>
+          </div>
+          <div class="input-group">
+            <input class="input-field" type="password" id="regPassConfirm" name="confirm_password" placeholder="确认密码" autocomplete="new-password">
+            <div class="error-text" id="regPassConfirmErr">两次输入的密码不一致</div>
+          </div>
+
+          <!-- 注册按钮（主页同款毛玻璃风格） -->
+          <button type="button" class="submit-btn" id="registerBtn">
+            <span class="btn-spinner"></span>
+            <span class="btn-label">注册</span>
+          </button>
+
+          <div class="aux-link">
+            已有账号？<a id="goLogin">去登录</a>
+          </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部标语 -->
+    <div class="bottom-tagline fade-in-up d2">进入 AI 梦境分析与星座探索</div>
+  </div>
+
+  <!-- 成功弹窗 -->
+  <div class="toast-overlay" id="toastOverlay">
+    <div class="toast-bg" id="toastBg"></div>
+    <div class="toast-box">
+      <div class="toast-icon" id="toastIcon">✅</div>
+      <div class="toast-message" id="toastMessage"></div>
+      <div class="toast-btn" id="toastBtn">好的</div>
+    </div>
+  </div>
+
+  <script>
+    // ====== 星光粒子 ======
+    (function () {
+      var canvas = document.getElementById('starCanvas');
+      var ctx = canvas.getContext('2d');
+      var stars = [];
+      var N = 120;
+      function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+      function mk() {
+        return {
+          x: Math.random() * canvas.width, y: Math.random() * canvas.height,
+          r: Math.random() * 1.5 + 0.3, a: Math.random() * 0.8 + 0.2,
+          ds: (Math.random() - 0.5) * 0.008, mn: 0.1, mx: 1, ph: Math.random() * Math.PI * 2
+        };
+      }
+      function init() { resize(); stars = []; for (var i = 0; i < N; i++) stars.push(mk()); }
+      function draw(t) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (var i = 0; i < stars.length; i++) {
+          var s = stars[i];
+          s.a += s.ds;
+          if (s.a <= s.mn || s.a >= s.mx) s.ds *= -1;
+          var tw = 0.5 + 0.5 * Math.sin(t * 0.001 + s.ph);
+          var ca = s.a * (0.6 + 0.4 * tw);
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(220,220,255,' + ca + ')';
+          ctx.fill();
+          if (s.r > 1.2) {
+            ctx.save(); ctx.globalAlpha = ca * 0.3;
+            ctx.strokeStyle = 'rgba(200,200,255,0.5)'; ctx.lineWidth = 0.5;
+            ctx.beginPath();
+            ctx.moveTo(s.x - s.r * 3, s.y); ctx.lineTo(s.x + s.r * 3, s.y);
+            ctx.moveTo(s.x, s.y - s.r * 3); ctx.lineTo(s.x, s.y + s.r * 3);
+            ctx.stroke(); ctx.restore();
+          }
+        }
+        requestAnimationFrame(draw);
+      }
+      window.addEventListener('resize', function () {
+        resize();
+        for (var i = 0; i < stars.length; i++) {
+          if (stars[i].x > canvas.width) stars[i].x = Math.random() * canvas.width;
+          if (stars[i].y > canvas.height) stars[i].y = Math.random() * canvas.height;
+        }
+      });
+      init(); requestAnimationFrame(draw);
+    })();
+
+    // ====== 流星 ======
+    (function () {
+      var box = document.getElementById('shootingStars');
+      function go() {
+        var d = document.createElement('div');
+        d.className = 'shooting-star';
+        d.style.top = Math.random() * 40 + '%';
+        d.style.left = Math.random() * 60 + '%';
+        d.style.transform = 'rotate(' + (30 + Math.random() * 20) + 'deg)';
+        box.appendChild(d);
+        setTimeout(function () { d.remove(); }, 1500);
+      }
+      setInterval(function () { if (Math.random() < 0.4) go(); }, 4000);
+    })();
+
+    // ====== 已登录自动跳转：token 有效则直接进入主页 ======
+    (function () {
+      var token = localStorage.getItem('starDreamToken');
+      var exp = localStorage.getItem('starDreamExpires');
+      if (token && exp && Date.now() < Number(exp)) {
+        window.location.href = '01_主页原型.html';
+      }
+    })();
+
+    // ====== 记住我：页面加载时恢复用户名（不保存明文密码） ======
+    (function () {
+      var savedName = localStorage.getItem('starDreamRememberUser');
+      if (savedName) {
+        document.getElementById('loginUser').value = savedName;
+        document.getElementById('rememberMe').checked = true;
+      }
+    })();
+
+    // ====== 选项卡切换 ======
+    (function () {
+      var tabBtns = document.querySelectorAll('.tab-btn');
+      var indicator = document.getElementById('tabIndicator');
+      var loginPanel = document.getElementById('loginPanel');
+      var registerPanel = document.getElementById('registerPanel');
+      var currentTab = 'login';
+
+      function switchTab(tab) {
+        if (tab === currentTab) return;
+        currentTab = tab;
+        clearAllErrors();
+        tabBtns.forEach(function (btn) { btn.classList.toggle('active', btn.dataset.tab === tab); });
+        if (tab === 'login') {
+          indicator.classList.remove('right');
+          registerPanel.classList.add('hidden-panel');
+          loginPanel.classList.remove('hidden-panel');
+          loginPanel.classList.remove('fade-in');
+          void loginPanel.offsetWidth;
+          loginPanel.classList.add('fade-in');
+        } else {
+          indicator.classList.add('right');
+          loginPanel.classList.add('hidden-panel');
+          registerPanel.classList.remove('hidden-panel');
+          registerPanel.classList.remove('fade-in');
+          void registerPanel.offsetWidth;
+          registerPanel.classList.add('fade-in');
+        }
+      }
+
+      tabBtns.forEach(function (btn) { btn.addEventListener('click', function () { switchTab(btn.dataset.tab); }); });
+      document.getElementById('goRegister').addEventListener('click', function () { switchTab('register'); });
+      document.getElementById('goLogin').addEventListener('click', function () { switchTab('login'); });
+    })();
+
+    // ====== 校验工具 ======
+    function showError(inputEl, errEl) { inputEl.classList.add('error'); errEl.classList.add('show'); }
+    function clearAllErrors() {
+      document.querySelectorAll('.input-field').forEach(function (el) { el.classList.remove('error'); });
+      document.querySelectorAll('.error-text').forEach(function (el) { el.classList.remove('show'); });
+    }
+    function isValidEmail(email) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); }
+
+    // ====== 输入时清除错误 ======
+    document.querySelectorAll('.input-field').forEach(function (input) {
+      input.addEventListener('input', function () {
+        this.classList.remove('error');
+        var errEl = this.parentElement.querySelector('.error-text');
+        if (errEl) errEl.classList.remove('show');
+      });
+    });
+
+    // ====== 弹窗 ======
+    function showToast(icon, message) {
+      document.getElementById('toastIcon').textContent = icon;
+      document.getElementById('toastMessage').textContent = message;
+      document.getElementById('toastOverlay').classList.add('show');
+    }
+    function hideToast() { document.getElementById('toastOverlay').classList.remove('show'); }
+    document.getElementById('toastBtn').onclick = hideToast;
+    document.getElementById('toastBg').onclick = hideToast;
+
+    // ====== 加载态 ======
+    function setLoading(btn, loading) {
+      if (loading) { btn.classList.add('loading'); btn.disabled = true; btn.querySelector('.btn-label').textContent = '加载中...'; }
+      else { btn.classList.remove('loading'); btn.disabled = false; }
+    }
+
+    // ====== Mock 会话工具（原型阶段；接入真实 API 后替换为 fetch + token） ======
+    function mockLogin(username) {
+      var remember = document.getElementById('rememberMe').checked;
+      var ttl = remember ? 7 * 24 * 3600 * 1000 : 24 * 3600 * 1000;
+      localStorage.setItem('starDreamToken', 'mock_' + Math.random().toString(36).slice(2) + Date.now());
+      localStorage.setItem('starDreamExpires', String(Date.now() + ttl));
+      localStorage.setItem('starDreamUsername', username);
+      if (remember) { localStorage.setItem('starDreamRememberUser', username); }
+      else { localStorage.removeItem('starDreamRememberUser'); }
+    }
+
+    // ====== 登录逻辑（模拟 POST /api/login：凭据校验走本地 mock 用户表，失败统一"用户名或密码错误"） ======
+    document.getElementById('loginBtn').addEventListener('click', function () {
+      clearAllErrors();
+      var userEl = document.getElementById('loginUser');
+      var passEl = document.getElementById('loginPass');
+      var userErr = document.getElementById('loginUserErr');
+      var passErr = document.getElementById('loginPassErr');
+      var valid = true;
+
+      if (!userEl.value.trim()) { showError(userEl, userErr); valid = false; }
+      if (!passEl.value) { showError(passEl, passErr); valid = false; }
+      if (!valid) return;
+
+      var users = [];
+      try { users = JSON.parse(localStorage.getItem('starDreamUsers') || '[]'); } catch (e) {}
+      var account = userEl.value.trim();
+      var matched = users.filter(function (u) { return u.username === account || u.email === account; });
+      if (!matched.length || matched[0].password !== passEl.value) {
+        userErr.textContent = '用户名或密码错误';
+        showError(userEl, userErr);
+        showError(passEl, passErr);
+        return;
+      }
+
+      var btn = this;
+      setLoading(btn, true);
+      setTimeout(function () {
+        setLoading(btn, false);
+        btn.querySelector('.btn-label').textContent = '登录';
+        mockLogin(matched[0].username);
+        console.log('POST /api/login → navigate to /home');
+        showToast('✅', '登录成功，跳转至主页！');
+        setTimeout(function () { window.location.href = '01_主页原型.html'; }, 1500);
+      }, 1500);
+    });
+
+    // ====== 注册逻辑（模拟 POST /api/register：前端校验 + 唯一性校验，成功跳转登录页） ======
+    document.getElementById('registerBtn').addEventListener('click', function () {
+      clearAllErrors();
+      var userEl = document.getElementById('regUser');
+      var emailEl = document.getElementById('regEmail');
+      var passEl = document.getElementById('regPass');
+      var confirmEl = document.getElementById('regPassConfirm');
+      var userErr = document.getElementById('regUserErr');
+      var passErr = document.getElementById('regPassErr');
+      var valid = true;
+
+      var username = userEl.value.trim();
+      var email = emailEl.value.trim();
+      var password = passEl.value;
+
+      // 用户名：3~20 字符，中文/字母/数字/下划线
+      if (!/^[一-龥a-zA-Z0-9_]{3,20}$/.test(username)) { showError(userEl, userErr); valid = false; }
+      if (!isValidEmail(email)) { showError(emailEl, document.getElementById('regEmailErr')); valid = false; }
+      // 密码：6~20 字符
+      if (!/^.{6,20}$/.test(password)) { showError(passEl, passErr); valid = false; }
+      if (password !== confirmEl.value || !confirmEl.value) { showError(confirmEl, document.getElementById('regPassConfirmErr')); valid = false; }
+      if (!valid) return;
+
+      // 唯一性校验（模拟后端）：用户名 / 邮箱已存在
+      var users = [];
+      try { users = JSON.parse(localStorage.getItem('starDreamUsers') || '[]'); } catch (e) {}
+      var exists = users.filter(function (u) { return u.username === username || u.email === email; });
+      if (exists.length) {
+        userErr.textContent = '用户名已存在或邮箱已被注册';
+        showError(userEl, userErr);
+        return;
+      }
+
+      var btn = this;
+      setLoading(btn, true);
+      setTimeout(function () {
+        setLoading(btn, false);
+        btn.querySelector('.btn-label').textContent = '注册';
+        users.push({ username: username, email: email, password: password });
+        localStorage.setItem('starDreamUsers', JSON.stringify(users));
+        console.log('POST /api/register → 跳转登录页');
+        showToast('✅', '注册成功，请登录！');
+        setTimeout(function () {
+          document.querySelector('.tab-btn[data-tab="login"]').click();
+          document.getElementById('loginUser').value = username;
+        }, 1500);
+      }, 1500);
+    });
+
+  </script>
+</body>
+</html>

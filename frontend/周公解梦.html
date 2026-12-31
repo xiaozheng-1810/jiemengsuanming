@@ -1,0 +1,1032 @@
+<!-- 文件名: frontend/周公解梦.html -->
+<!--
+  星梦智能助手 - 周公解梦页面
+  基于 原型图/05_周公解梦原型.html 开发，UI 与样式保持不变
+  接入真实接口：
+    POST /api/dream  周公解梦（携带 Bearer token）
+  说明：全部解读内容由后端 AI 生成返回；前端按 report 契约结构渲染，
+       个别字段缺失时降级展示占位文案
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>星梦智能助手 - 周公解梦</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* ====== 全局重置 ====== */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      font-family: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', sans-serif;
+      overflow-x: hidden;
+      overflow-y: auto;
+      background: #050816;
+    }
+
+    /* ====== 星空背景 ====== */
+    .starfield-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background: url('../背景图片/背景图片.png') center center / cover no-repeat;
+    }
+
+    /* ====== 星光粒子 ====== */
+    #starCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* ====== 流星 ====== */
+    .shooting-star {
+      position: fixed;
+      width: 80px;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.8), transparent);
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0;
+      animation: shoot 1.5s ease-out forwards;
+    }
+    @keyframes shoot {
+      0%   { opacity: 0; transform: translateX(0) translateY(0); }
+      10%  { opacity: 1; }
+      100% { opacity: 0; transform: translateX(300px) translateY(200px); }
+    }
+
+    /* ====== 页面容器 ====== */
+    .page-wrapper {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+    }
+
+    /* ====== 顶部导航 ====== */
+    .top-nav {
+      width: 880px;
+      max-width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 26px;
+      padding: 0 4px;
+    }
+
+    .back-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      color: rgba(200, 200, 220, 0.55);
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: color 0.3s;
+      background: none;
+      border: none;
+      outline: none;
+    }
+    .back-btn:hover { color: rgba(230, 220, 245, 0.95); }
+
+    .nav-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-logo {
+      width: 34px;
+      height: 34px;
+      filter: drop-shadow(0 0 6px rgba(200, 200, 255, 0.4));
+    }
+
+    .nav-title-text {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 4px;
+      background: linear-gradient(135deg, #ffffff 0%, #e0d8f0 40%, #d4c5a9 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .nav-placeholder { width: 92px; }
+
+    /* ====== 主卡片 ====== */
+    .main-card {
+      position: relative;
+      width: 880px;
+      max-width: 100%;
+      border-radius: 22px;
+      background: rgba(12, 16, 42, 0.25);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(200, 195, 170, 0.15);
+      box-shadow:
+        0 0 40px rgba(100, 90, 180, 0.04),
+        inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      overflow: hidden;
+    }
+
+    .main-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 5%;
+      right: 5%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(212, 197, 169, 0.25), transparent);
+      z-index: 1;
+    }
+
+    /* ====== 表单区 ====== */
+    .form-section {
+      padding: 30px 36px 0;
+    }
+
+    .section-title {
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: 3px;
+      color: rgba(230, 225, 240, 0.85);
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(180, 170, 220, 0.15), transparent);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px 24px;
+    }
+
+    /* 让 form 不干扰 grid：字段直接参与 form-grid 的两列布局 */
+    #dreamForm { display: contents; }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      position: relative;
+    }
+
+    .span-2 { grid-column: span 2; }
+
+    .field-label {
+      font-size: 13px;
+      color: rgba(200, 200, 220, 0.55);
+      letter-spacing: 1px;
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      color: #fff;
+      font-size: 14px;
+      letter-spacing: 1px;
+      outline: none;
+      transition: all 0.3s;
+      appearance: none;
+      -webkit-appearance: none;
+      font-family: inherit;
+    }
+
+    .input-field::placeholder { color: rgba(200, 200, 220, 0.25); }
+
+    .input-field:focus {
+      border-color: rgba(130, 120, 220, 0.35);
+      background: rgba(255, 255, 255, 0.04);
+      box-shadow: 0 0 12px rgba(120, 110, 220, 0.06);
+    }
+
+    .input-field.error {
+      border-color: rgba(220, 80, 80, 0.45);
+      box-shadow: 0 0 10px rgba(220, 80, 80, 0.06);
+    }
+
+    /* 下拉框自定义箭头 */
+    select.input-field {
+      background-image: url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23aaaacc' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      padding-right: 36px;
+      cursor: pointer;
+    }
+
+    select.input-field option {
+      background: #12163a;
+      color: #fff;
+    }
+
+    .field-error {
+      font-size: 11px;
+      color: rgba(220, 100, 100, 0.8);
+      letter-spacing: 0.5px;
+      opacity: 0;
+      transform: translateY(-3px);
+      transition: all 0.25s;
+    }
+    .field-error.show { opacity: 1; transform: translateY(0); }
+
+    /* 字数提示 */
+    .char-hint {
+      font-size: 11px;
+      color: rgba(200, 200, 220, 0.3);
+      letter-spacing: 0.5px;
+      text-align: right;
+    }
+    .char-hint.valid { color: rgba(140, 160, 220, 0.5); }
+
+    /* ====== 提交按钮 ====== */
+    .btn-area {
+      padding: 28px 36px 34px;
+    }
+
+    .submit-btn {
+      position: relative;
+      width: 100%;
+      height: 58px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(180, 170, 220, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      overflow: hidden;
+      outline: none;
+    }
+
+    .submit-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at center, rgba(120, 100, 220, 0.06) 0%, transparent 70%);
+      pointer-events: none;
+      transition: all 0.4s;
+    }
+
+    .submit-btn::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 15%;
+      right: 15%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(140, 130, 220, 0.3), transparent);
+      pointer-events: none;
+      transition: all 0.4s;
+    }
+
+    .submit-btn:hover:not(:disabled) {
+      transform: scale(1.01);
+      border-color: rgba(180, 170, 240, 0.28);
+      box-shadow: 0 0 34px rgba(130, 110, 220, 0.12), inset 0 0 18px rgba(130, 110, 220, 0.04);
+      background: rgba(255, 255, 255, 0.045);
+    }
+
+    .submit-btn:hover:not(:disabled)::before {
+      background: radial-gradient(ellipse at center, rgba(140, 120, 240, 0.1) 0%, transparent 70%);
+    }
+
+    .submit-btn:hover:not(:disabled)::after {
+      background: linear-gradient(90deg, transparent, rgba(160, 150, 240, 0.5), transparent);
+      left: 8%;
+      right: 8%;
+    }
+
+    .submit-btn:active:not(:disabled) { transform: scale(0.99); }
+    .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .submit-btn.loading { pointer-events: none; }
+
+    .submit-label {
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: 6px;
+      color: #e8e0f0;
+      text-shadow: 0 0 18px rgba(180, 170, 220, 0.2);
+    }
+
+    .btn-spinner {
+      display: none;
+      width: 18px;
+      height: 18px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin-right: 10px;
+    }
+    .submit-btn.loading .btn-spinner { display: block; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ====== 结果展示区 ====== */
+    .result-section {
+      display: none;
+      border-top: 1px solid rgba(180, 180, 220, 0.06);
+      padding: 30px 36px 36px;
+    }
+
+    .result-section.show {
+      display: block;
+      animation: resultFadeIn 0.6s ease-out;
+    }
+
+    @keyframes resultFadeIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .result-icon {
+      font-size: 46px;
+      filter: drop-shadow(0 0 10px rgba(200, 190, 255, 0.35));
+    }
+
+    .result-name {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      background: linear-gradient(135deg, #ffffff 0%, #e0d8f0 60%, #d4c5a9 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .result-sub {
+      font-size: 13px;
+      color: rgba(200, 200, 220, 0.4);
+      letter-spacing: 2px;
+      margin-top: 4px;
+    }
+
+    .result-item {
+      margin-bottom: 16px;
+      padding: 16px 20px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(180, 170, 220, 0.08);
+    }
+
+    .result-item-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      color: rgba(190, 180, 240, 0.85);
+      margin-bottom: 10px;
+    }
+
+    .result-item-text {
+      font-size: 14px;
+      line-height: 1.9;
+      color: rgba(210, 210, 225, 0.75);
+      letter-spacing: 0.5px;
+    }
+
+    /* 整体评价 - 星级 */
+    .rating-box {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .stars {
+      font-size: 22px;
+      letter-spacing: 4px;
+      color: rgba(212, 197, 169, 0.85);
+      text-shadow: 0 0 10px rgba(212, 197, 169, 0.25);
+    }
+
+    .stars .dim {
+      color: rgba(180, 180, 220, 0.15);
+    }
+
+    .rating-label {
+      font-size: 13px;
+      color: rgba(200, 200, 220, 0.45);
+      letter-spacing: 1px;
+    }
+
+    /* ====== 解梦结果：三角度解读 / 建议列表 / 评价徽章 ====== */
+    .fortune-dim {
+      margin-bottom: 10px;
+      line-height: 1.8;
+    }
+    .fortune-dim:last-child { margin-bottom: 0; }
+    .fortune-tag {
+      display: inline-block;
+      padding: 1px 8px;
+      margin-right: 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: rgba(190, 180, 240, 0.9);
+      background: rgba(130, 110, 220, 0.12);
+      border: 1px solid rgba(180, 170, 220, 0.12);
+    }
+    .suggest-list {
+      margin: 0;
+      padding-left: 18px;
+      line-height: 1.9;
+      color: rgba(210, 210, 225, 0.75);
+    }
+    .suggest-list li { margin-bottom: 6px; }
+    .evaluation-badge {
+      display: inline-block;
+      padding: 6px 20px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      background: rgba(130, 110, 220, 0.15);
+      border: 1px solid rgba(180, 170, 220, 0.2);
+      color: rgba(230, 220, 245, 0.95);
+    }
+
+    /* 结果区链接（查看历史记录） */
+    .result-link {
+      font-size: 14px;
+      color: rgba(212, 197, 169, 0.7);
+      letter-spacing: 2px;
+      cursor: pointer;
+      transition: color 0.3s;
+    }
+    .result-link:hover { color: rgba(212, 197, 169, 1); }
+
+    /* ====== 入场动画 ====== */
+    .fade-in-up {
+      opacity: 0;
+      transform: translateY(24px);
+      animation: fadeInUp 0.7s ease-out forwards;
+    }
+    .fade-in-up.d1 { animation-delay: 0.15s; }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ====== 弹窗（与原页风格一致） ====== */
+    .toast-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .toast-overlay.show { pointer-events: auto; opacity: 1; }
+    .toast-overlay .toast-bg {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.3);
+      backdrop-filter: blur(4px);
+    }
+    .toast-box {
+      position: relative;
+      background: rgba(20, 25, 60, 0.55);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(180, 170, 220, 0.12);
+      border-radius: 16px;
+      padding: 28px 40px;
+      text-align: center;
+      box-shadow: 0 0 60px rgba(100, 90, 180, 0.08);
+      transform: scale(0.9);
+      transition: transform 0.3s;
+      min-width: 280px;
+    }
+    .toast-overlay.show .toast-box { transform: scale(1); }
+    .toast-icon { font-size: 36px; margin-bottom: 12px; }
+    .toast-message {
+      font-size: 16px;
+      color: #e8e0f0;
+      letter-spacing: 1px;
+      margin-bottom: 20px;
+    }
+    .toast-btn {
+      display: inline-block;
+      padding: 8px 32px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(120, 100, 200, 0.4), rgba(100, 80, 180, 0.3));
+      border: 1px solid rgba(180, 170, 220, 0.2);
+      color: #e0d8f0;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.3s;
+      letter-spacing: 1px;
+    }
+    .toast-btn:hover {
+      background: linear-gradient(135deg, rgba(140, 120, 220, 0.5), rgba(120, 100, 200, 0.4));
+      border-color: rgba(200, 190, 240, 0.3);
+    }
+
+    /* ====== 响应式 ====== */
+    @media (max-width: 900px) {
+      .page-wrapper { justify-content: flex-start; }
+      .form-grid { grid-template-columns: 1fr; }
+      .span-2 { grid-column: span 1; }
+      .nav-placeholder { width: 70px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 星空背景 -->
+  <div class="starfield-bg"></div>
+  <canvas id="starCanvas"></canvas>
+  <div id="shootingStars"></div>
+
+  <!-- 页面容器 -->
+  <div class="page-wrapper">
+
+    <!-- 顶部导航 -->
+    <div class="top-nav fade-in-up">
+      <button class="back-btn" id="btnBack">
+        <span>←</span>
+        <span>返回主页</span>
+      </button>
+      <div class="nav-title">
+        <div class="nav-logo">
+          <svg viewBox="0 0 42 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M26 4C20 4 16 9 16 16C16 23 20 28 26 28C21 26 18 21 18 16C18 11 21 6 26 4Z"
+                  fill="rgba(220,220,240,0.85)" filter="url(#mgl)"/>
+            <path d="M8 14L9.5 19.5L14 21L9.5 22.5L8 28L6.5 22.5L2 21L6.5 19.5L8 14Z"
+                  fill="rgba(230,220,200,0.9)" filter="url(#sgl)"/>
+            <defs>
+              <filter id="mgl" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="1.5" result="b"/>
+                <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+              <filter id="sgl" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="1.2" result="b"/>
+                <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+          </svg>
+        </div>
+        <span class="nav-title-text">周公解梦</span>
+      </div>
+      <div class="nav-placeholder"></div>
+    </div>
+
+    <!-- 主卡片 -->
+    <div class="main-card fade-in-up d1">
+
+      <!-- 表单区 -->
+      <div class="form-section">
+        <div class="section-title">🌙 梦境信息</div>
+
+        <div class="form-grid">
+          <form id="dreamForm" novalidate>
+
+          <!-- 1. 梦境内容 -->
+          <div class="form-field span-2" id="fieldDream">
+            <label class="field-label">梦境内容</label>
+            <textarea class="input-field" id="dreamText" name="dream_content" rows="3" maxlength="200"
+                      placeholder="请描述你的梦境，例如：我梦到自己在夜晚的湖边散步，水面泛着银光……" style="resize:none; line-height:1.7;"></textarea>
+            <div class="flex items-center justify-between">
+              <div class="field-error" id="errDream">至少输入 10 个字符</div>
+              <div class="char-hint" id="charHint">0 / 200</div>
+            </div>
+          </div>
+
+          <!-- 2. 做梦时间 -->
+          <div class="form-field" id="fieldTime">
+            <label class="field-label">做梦时间</label>
+            <input class="input-field" type="text" id="dreamTime" name="dream_time" placeholder="例如：昨晚 / 前天夜里">
+            <div class="field-error" id="errTime">请填写做梦时间</div>
+          </div>
+
+          <!-- 3. 性别 -->
+          <div class="form-field" id="fieldGender">
+            <label class="field-label">性别</label>
+            <select class="input-field" id="gender" name="gender">
+              <option value="">请选择</option>
+              <option value="男">男</option>
+              <option value="女">女</option>
+            </select>
+            <div class="field-error" id="errGender">请选择性别</div>
+          </div>
+
+          <!-- 4. 年龄 -->
+          <div class="form-field" id="fieldAge">
+            <label class="field-label">年龄</label>
+            <select class="input-field" id="age" name="age_group">
+              <option value="">请选择</option>
+              <option value="18-25">18 - 25</option>
+              <option value="26-35">26 - 35</option>
+              <option value="36-45">36 - 45</option>
+              <option value="46-55">46 - 55</option>
+              <option value="56+">56+</option>
+            </select>
+            <div class="field-error" id="errAge">请选择年龄段</div>
+          </div>
+
+          <!-- 5. 职业 -->
+          <div class="form-field" id="fieldCareer">
+            <label class="field-label">职业</label>
+            <input class="input-field" type="text" id="career" name="occupation" placeholder="例如：设计师 / 教师">
+            <div class="field-error" id="errCareer">请填写职业</div>
+          </div>
+
+          <!-- 6. 近期状态 -->
+          <div class="form-field" id="fieldState">
+            <label class="field-label">近期状态</label>
+            <input class="input-field" type="text" id="state" name="recent_state" placeholder="例如：压力大 / 心情开心">
+            <div class="field-error" id="errState">请填写近期状态</div>
+          </div>
+
+          <!-- 7. 解梦关注点 -->
+          <div class="form-field" id="fieldFocus">
+            <label class="field-label">解梦关注点</label>
+            <input class="input-field" type="text" id="focus" name="focus" placeholder="例如：梦境预示什么 / 感情走向">
+            <div class="field-error" id="errFocus">请填写解梦关注点</div>
+          </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- 提交按钮 -->
+      <div class="btn-area">
+        <button class="submit-btn" id="btnSubmit">
+          <span class="btn-spinner"></span>
+          <span class="submit-label">🌙 立即解梦</span>
+        </button>
+      </div>
+
+      <!-- 结果展示区 -->
+      <div class="result-section" id="resultSection">
+        <div class="result-header">
+          <div class="result-icon">🌙</div>
+          <div>
+            <div class="result-name" id="resultTitle">梦境解析</div>
+            <div class="result-sub" id="resultSub"></div>
+          </div>
+        </div>
+
+        <div class="result-item">
+          <div class="result-item-title">🌠 梦境寓意</div>
+          <div class="result-item-text" id="meaningText"></div>
+        </div>
+
+        <div class="result-item">
+          <div class="result-item-title">🔍 角度解读</div>
+          <div class="result-item-text" id="angleText"></div>
+        </div>
+
+        <div class="result-item">
+          <div class="result-item-title">💡 建议</div>
+          <div class="result-item-text" id="suggestText"></div>
+        </div>
+
+        <div class="result-item">
+          <div class="result-item-title">⭐ 整体评价</div>
+          <div class="evaluation-badge" id="evaluationBadge"></div>
+        </div>
+
+        <div class="result-item" style="text-align:center; padding:14px 20px;">
+          <span class="result-link" id="btnHistory">→ 查看历史记录</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗 -->
+  <div class="toast-overlay" id="toastOverlay">
+    <div class="toast-bg" id="toastBg"></div>
+    <div class="toast-box">
+      <div class="toast-icon" id="toastIcon">⚠️</div>
+      <div class="toast-message" id="toastMessage"></div>
+      <div class="toast-btn" id="toastBtn">好的</div>
+    </div>
+  </div>
+
+  <script>
+    'use strict';
+
+    // ====== 后端接口地址 ======
+    const API_BASE = 'http://localhost:8000';
+
+    // ====== 认证信息存储 Key（与全站约定一致） ======
+    const TOKEN_KEY = 'starDreamToken';
+    const EXPIRES_KEY = 'starDreamExpires';
+    const USERNAME_KEY = 'starDreamUsername';
+    const REMEMBER_USER_KEY = 'starDreamRememberUser';
+
+    // ====== 跳转目标 ======
+    const PAGE_LOGIN = '登录注册.html';
+    const PAGE_HOME = '主页.html';
+    const PAGE_HISTORY = '历史记录.html';
+
+    // ====== 星空粒子 ======
+    (function () {
+      const canvas = document.getElementById('starCanvas');
+      const ctx = canvas.getContext('2d');
+      let stars = [];
+      const N = 120;
+      function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+      function mk() {
+        return {
+          x: Math.random() * canvas.width, y: Math.random() * canvas.height,
+          r: Math.random() * 1.5 + 0.3, a: Math.random() * 0.8 + 0.2,
+          ds: (Math.random() - 0.5) * 0.008, mn: 0.1, mx: 1, ph: Math.random() * Math.PI * 2
+        };
+      }
+      function init() { resize(); stars = []; for (let i = 0; i < N; i++) stars.push(mk()); }
+      function draw(t) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          s.a += s.ds;
+          if (s.a <= s.mn || s.a >= s.mx) s.ds *= -1;
+          const tw = 0.5 + 0.5 * Math.sin(t * 0.001 + s.ph);
+          const ca = s.a * (0.6 + 0.4 * tw);
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(220,220,255,' + ca + ')';
+          ctx.fill();
+          if (s.r > 1.2) {
+            ctx.save(); ctx.globalAlpha = ca * 0.3;
+            ctx.strokeStyle = 'rgba(200,200,255,0.5)'; ctx.lineWidth = 0.5;
+            ctx.beginPath();
+            ctx.moveTo(s.x - s.r * 3, s.y); ctx.lineTo(s.x + s.r * 3, s.y);
+            ctx.moveTo(s.x, s.y - s.r * 3); ctx.lineTo(s.x, s.y + s.r * 3);
+            ctx.stroke(); ctx.restore();
+          }
+        }
+        requestAnimationFrame(draw);
+      }
+      window.addEventListener('resize', function () {
+        resize();
+        for (let i = 0; i < stars.length; i++) {
+          if (stars[i].x > canvas.width) stars[i].x = Math.random() * canvas.width;
+          if (stars[i].y > canvas.height) stars[i].y = Math.random() * canvas.height;
+        }
+      });
+      init(); requestAnimationFrame(draw);
+    })();
+
+    // ====== 流星 ======
+    (function () {
+      const box = document.getElementById('shootingStars');
+      function go() {
+        const d = document.createElement('div');
+        d.className = 'shooting-star';
+        d.style.top = Math.random() * 40 + '%';
+        d.style.left = Math.random() * 60 + '%';
+        d.style.transform = 'rotate(' + (30 + Math.random() * 20) + 'deg)';
+        box.appendChild(d);
+        setTimeout(function () { d.remove(); }, 1500);
+      }
+      setInterval(function () { if (Math.random() < 0.4) go(); }, 4000);
+    })();
+
+    // ====== 弹窗 ======
+    function showToast(icon, message) {
+      document.getElementById('toastIcon').textContent = icon;
+      document.getElementById('toastMessage').textContent = message;
+      document.getElementById('toastOverlay').classList.add('show');
+    }
+    function hideToast() { document.getElementById('toastOverlay').classList.remove('show'); }
+    document.getElementById('toastBtn').onclick = hideToast;
+    document.getElementById('toastBg').onclick = hideToast;
+
+    // ====== 登录守卫：无有效 token 时提示并跳转登录页 ======
+    (function () {
+      const token = localStorage.getItem(TOKEN_KEY);
+      const exp = localStorage.getItem(EXPIRES_KEY);
+      if (!token || !exp || Date.now() >= Number(exp)) {
+        showToast('⚠️', '请先登录');
+        setTimeout(function () { window.location.href = PAGE_LOGIN; }, 1200);
+      }
+    })();
+
+    // ====== 登录态工具 ======
+    function clearSession() {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(EXPIRES_KEY);
+      localStorage.removeItem(USERNAME_KEY);
+      localStorage.removeItem(REMEMBER_USER_KEY);
+    }
+    // 服务端会话已失效（40101）：清除本地登录态并跳转登录页
+    function goLoginExpired() {
+      clearSession();
+      showToast('⚠️', '登录已过期，请重新登录');
+      setTimeout(function () { window.location.href = PAGE_LOGIN; }, 1200);
+    }
+
+    // ====== 接口封装（默认携带 Authorization: Bearer token） ======
+    class ApiError extends Error {
+      constructor(message, code) { super(message); this.code = code; }
+    }
+
+    async function apiRequest(path, options = {}) {
+      const headers = { 'Content-Type': 'application/json' };
+      const token = localStorage.getItem(TOKEN_KEY);
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+
+      let resp;
+      try {
+        resp = await fetch(API_BASE + path, { headers: headers, ...options });
+      } catch (e) {
+        throw new ApiError('网络连接异常，请稍后重试', -1);
+      }
+      let body = null;
+      try { body = await resp.json(); } catch (e) { /* 非 JSON 响应 */ }
+      if (!resp.ok || !body || body.code !== 0) {
+        throw new ApiError((body && body.message) ? body.message : '服务异常，请稍后重试', body ? body.code : -1);
+      }
+      return body.data;
+    }
+
+    // ====== 字数统计 ======
+    (function () {
+      const dreamText = document.getElementById('dreamText');
+      const charHint = document.getElementById('charHint');
+      dreamText.addEventListener('input', function () {
+        const len = this.value.length;
+        charHint.textContent = len + ' / 200';
+        charHint.classList.toggle('valid', len >= 10);
+        // 清除错误
+        this.classList.remove('error');
+        document.getElementById('errDream').classList.remove('show');
+      });
+    })();
+
+    // ====== 输入时清除错误 ======
+    document.querySelectorAll('.input-field, textarea.input-field').forEach(function (el) {
+      el.addEventListener('change', function () {
+        const field = this.closest('.form-field');
+        const err = field.querySelector('.field-error');
+        if (err) { err.classList.remove('show'); this.classList.remove('error'); }
+      });
+      el.addEventListener('input', function () {
+        const field = this.closest('.form-field');
+        const err = field.querySelector('.field-error');
+        if (err) { err.classList.remove('show'); this.classList.remove('error'); }
+      });
+    });
+
+    // ====== 错误提示工具 ======
+    function clearAllErrors() {
+      document.querySelectorAll('.input-field, textarea.input-field').forEach(function (el) { el.classList.remove('error'); });
+      document.querySelectorAll('.field-error').forEach(function (el) { el.classList.remove('show'); });
+    }
+    function setError(elm, errId) {
+      elm.classList.add('error');
+      document.getElementById(errId).classList.add('show');
+    }
+
+    // ====== 加载态 ======
+    function setLoading(btn, loading, label) {
+      if (loading) {
+        btn.classList.add('loading');
+        btn.disabled = true;
+        btn.querySelector('.submit-label').textContent = label;
+      } else {
+        btn.classList.remove('loading');
+        btn.disabled = false;
+        btn.querySelector('.submit-label').textContent = label;
+      }
+    }
+
+    // ====== 返回主页 ======
+    document.getElementById('btnBack').addEventListener('click', function () {
+      window.location.href = PAGE_HOME;
+    });
+
+    // ====== 查看历史记录（PRD F7） ======
+    document.getElementById('btnHistory').addEventListener('click', function () {
+      window.location.href = PAGE_HISTORY;
+    });
+
+    // ====== 渲染结果（report 结构见 API《AI 输出契约与容错》7.3 节，缺失字段降级展示） ======
+    function renderResult(data, payload) {
+      const report = data.report || {};
+      const interpretation = report.interpretation || {};
+
+      document.getElementById('resultSub').textContent =
+        '做梦时间：' + payload.dream_time + '　·　性别：' + payload.gender + '　·　年龄：' + payload.age_group;
+      document.getElementById('meaningText').textContent = report.meaning || '暂无内容';
+
+      // 多角度解读（事业/感情/健康）
+      document.getElementById('angleText').innerHTML =
+        '<div class="fortune-dim"><span class="fortune-tag">事业</span>' + (interpretation.career || '暂无') + '</div>' +
+        '<div class="fortune-dim"><span class="fortune-tag">感情</span>' + (interpretation.love || '暂无') + '</div>' +
+        '<div class="fortune-dim"><span class="fortune-tag">健康</span>' + (interpretation.health || '暂无') + '</div>';
+
+      // 现实建议（3~5 条列表）
+      const suggestions = report.suggestions || [];
+      let listHtml = '<ul class="suggest-list">';
+      if (suggestions.length) {
+        suggestions.forEach(function (it) { listHtml += '<li>' + it + '</li>'; });
+      } else {
+        listHtml += '<li>暂无建议</li>';
+      }
+      listHtml += '</ul>';
+      document.getElementById('suggestText').innerHTML = listHtml;
+
+      // 整体评价（枚举：好梦 / 普通 / 需要注意）
+      document.getElementById('evaluationBadge').textContent = report.evaluation || '普通';
+
+      // 显示结果区（带入场动画）
+      const resultSection = document.getElementById('resultSection');
+      resultSection.classList.remove('show');
+      void resultSection.offsetWidth;
+      resultSection.classList.add('show');
+      resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // ====== 立即解梦：POST /api/dream ======
+    document.getElementById('btnSubmit').addEventListener('click', async function () {
+      clearAllErrors();
+      let valid = true;
+
+      const dream = document.getElementById('dreamText').value.trim();
+      const time = document.getElementById('dreamTime').value.trim();
+      const gender = document.getElementById('gender').value;
+      const age = document.getElementById('age').value;
+      const career = document.getElementById('career').value.trim();
+      const state = document.getElementById('state').value.trim();
+      const focus = document.getElementById('focus').value.trim();
+
+      // 前端校验：梦境内容至少 10 个字符，全部 7 项必填
+      if (dream.length < 10) { setError(document.getElementById('dreamText'), 'errDream'); valid = false; }
+      if (!time) { setError(document.getElementById('dreamTime'), 'errTime'); valid = false; }
+      if (!gender) { setError(document.getElementById('gender'), 'errGender'); valid = false; }
+      if (!age) { setError(document.getElementById('age'), 'errAge'); valid = false; }
+      if (!career) { setError(document.getElementById('career'), 'errCareer'); valid = false; }
+      if (!state) { setError(document.getElementById('state'), 'errState'); valid = false; }
+      if (!focus) { setError(document.getElementById('focus'), 'errFocus'); valid = false; }
+      if (!valid) return;
+
+      // 组装请求负载（字段名与 API 对齐）
+      const payload = {
+        dream_content: dream,
+        dream_time: time,
+        gender: gender,
+        age_group: age,
+        occupation: career,
+        recent_state: state,
+        focus: focus
+      };
+
+      const btn = this;
+      setLoading(btn, true, '正在解梦');
+      try {
+        const data = await apiRequest('/api/dream', {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+        renderResult(data, payload);
+        // 记录保存失败提示（AI 已成功生成报告，但未写入数据库）
+        if (!data.record_id) {
+          showToast('⚠️', '解梦成功，但记录保存失败，请手动保存');
+        }
+      } catch (err) {
+        if (err.code === 40101) {
+          goLoginExpired(); // 会话已过期 → 清除本地登录态并跳转登录页
+        } else {
+          showToast('⚠️', err.message); // 显示后端返回的错误信息（如：解梦生成失败，请稍后重试）
+        }
+      } finally {
+        setLoading(btn, false, '🌙 立即解梦');
+      }
+    });
+  </script>
+</body>
+</html>
